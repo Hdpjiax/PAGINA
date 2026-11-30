@@ -10,7 +10,12 @@ interface OrdersState {
   createOrder: (
     order: Omit<Order, "id" | "orderNumber" | "createdAt" | "status">
   ) => Order;
-  updateOrderStatus: (orderId: string, status: OrderStatus) => void;
+  updateOrderStatus: (
+    orderId: string,
+    status: OrderStatus,
+    paid?: boolean
+  ) => void;
+  mergeRemoteOrders: (remoteOrders: Order[]) => void;
 }
 
 const SEED_ORDERS: Order[] = [
@@ -125,13 +130,26 @@ export const useOrdersStore = create<OrdersState>()(
         void repository.createOrder(newOrder);
         return newOrder;
       },
-      updateOrderStatus: (orderId, status) => {
-        void repository.updateOrderStatus(orderId, status);
+      updateOrderStatus: (orderId, status, paid = false) => {
+        void repository.updateOrderStatus(orderId, status, paid);
         set((state) => ({
           orders: state.orders.map((o) =>
             o.id === orderId ? { ...o, status } : o
           ),
         }));
+      },
+      mergeRemoteOrders: (remoteOrders) => {
+        if (remoteOrders.length === 0) return;
+        set((state) => {
+          const map = new Map<string, Order>();
+          for (const o of state.orders) map.set(o.id, o);
+          for (const ro of remoteOrders) map.set(ro.id, ro);
+          const merged = Array.from(map.values()).sort(
+            (a, b) =>
+              new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+          return { orders: merged };
+        });
       },
     }),
     {

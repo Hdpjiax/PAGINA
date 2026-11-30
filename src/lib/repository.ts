@@ -56,26 +56,62 @@ export const repository = {
 
   // === ORDERS ===
   async createOrder(order: Order): Promise<void> {
+    if (typeof window !== "undefined") {
+      try {
+        await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(order),
+        });
+        return;
+      } catch {
+        // Fallback to direct client insert if needed
+      }
+    }
+
     const client = getSupabaseClient();
     if (!client) return;
 
     await client.from("orders").insert({
       id: order.id,
       order_number: order.orderNumber,
+      user_id: order.userId,
       customer_name: order.customerName,
       customer_email: order.customerEmail,
       shipping_address: order.shippingAddress,
+      billing_address: order.billingAddress ?? null,
+      tax_id: order.billingAddress?.taxId ?? null,
       payment_method: order.paymentMethod,
+      items: order.items,
       subtotal: order.subtotal,
       discount: order.discount,
       shipping: order.shipping,
       total: order.total,
+      currency: order.currency ?? "USD",
       coupon_code: order.couponCode ?? null,
+      stripe_payment_intent_id: order.stripePaymentIntentId ?? null,
       status: order.status,
     });
   },
 
-  async updateOrderStatus(orderId: string, status: OrderStatus): Promise<void> {
+  async updateOrderStatus(
+    orderId: string,
+    status: OrderStatus,
+    paid = false
+  ): Promise<void> {
+    if (typeof window !== "undefined") {
+      try {
+        await fetch("/api/orders", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId, status, paid }),
+        });
+        return;
+      } catch {
+        // Fallback to direct client update
+      }
+    }
+
     const client = getSupabaseClient();
     if (!client) return;
     await client.from("orders").update({ status }).eq("id", orderId);

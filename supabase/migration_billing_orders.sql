@@ -1,0 +1,8 @@
+-- Run this in Supabase SQL Editor if public.orders already exists
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS billing_address JSONB,
+  ADD COLUMN IF NOT EXISTS tax_id TEXT,
+  ADD COLUMN IF NOT EXISTS items JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'USD',
+  ADD COLUMN IF NOT EXISTS stripe_payment_intent_id TEXT,
+  ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;

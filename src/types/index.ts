@@ -106,6 +106,16 @@ export interface OrderItem {
   quantity: number;
 }
 
+export interface BillingAddress {
+  sameAsShipping: boolean;
+  street: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  taxId?: string;
+}
+
 export interface Order {
   id: string;
   orderNumber: string;
@@ -113,6 +123,7 @@ export interface Order {
   customerName: string;
   customerEmail: string;
   shippingAddress: Omit<Address, "id" | "isDefault">;
+  billingAddress?: BillingAddress;
   paymentMethod: PaymentMethod;
   items: OrderItem[];
   subtotal: number;

@@ -78,27 +78,33 @@ CREATE TABLE IF NOT EXISTS public.addresses (
 
 -- 6. Orders & Order Items
 CREATE TABLE IF NOT EXISTS public.orders (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  id TEXT PRIMARY KEY,
   order_number TEXT UNIQUE NOT NULL,
-  user_id UUID REFERENCES public.profiles(id),
+  user_id TEXT,
   customer_name TEXT NOT NULL,
   customer_email TEXT NOT NULL,
   shipping_address JSONB NOT NULL,
+  billing_address JSONB,
+  tax_id TEXT,
   payment_method TEXT NOT NULL CHECK (payment_method IN ('CARD', 'TRANSFER', 'COD')),
+  items JSONB NOT NULL DEFAULT '[]'::jsonb,
   subtotal NUMERIC(10, 2) NOT NULL,
   discount NUMERIC(10, 2) NOT NULL DEFAULT 0,
   shipping NUMERIC(10, 2) NOT NULL DEFAULT 0,
   total NUMERIC(10, 2) NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'USD' CHECK (currency IN ('USD', 'MXN')),
   coupon_code TEXT,
+  stripe_payment_intent_id TEXT,
+  paid_at TIMESTAMPTZ,
   status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS public.order_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  order_id UUID NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
-  product_id UUID REFERENCES public.products(id),
-  variant_id UUID REFERENCES public.product_variants(id),
+  order_id TEXT NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
+  product_id TEXT,
+  variant_id TEXT,
   product_name JSONB NOT NULL,
   variant_name JSONB NOT NULL,
   image_url TEXT NOT NULL,

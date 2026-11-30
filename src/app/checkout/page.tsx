@@ -63,6 +63,7 @@ export default function CheckoutPage() {
   const accounts = useAuthStore((s) => s.accounts);
   const currentUserId = useAuthStore((s) => s.currentUserId);
   const createOrder = useOrdersStore((s) => s.createOrder);
+  const updateOrderStatus = useOrdersStore((s) => s.updateOrderStatus);
 
   const currentUser = accounts.find((a) => a.id === currentUserId) ?? null;
   const defaultAddr =
@@ -308,6 +309,26 @@ export default function CheckoutPage() {
       quantity: i.quantity,
     }));
 
+    const billingAddress = sameAsShipping
+      ? {
+          sameAsShipping: true,
+          street: `${street.trim()}, Col. ${colonia}`,
+          city,
+          state: stateName,
+          postalCode: postalCode.trim(),
+          country: GEO_DATA[countryCode].name,
+          taxId: taxId.trim() || undefined,
+        }
+      : {
+          sameAsShipping: false,
+          street: billingStreet.trim(),
+          city: billingCity,
+          state: billingState,
+          postalCode: billingZip.trim(),
+          country: GEO_DATA[billingCountry].name,
+          taxId: taxId.trim() || undefined,
+        };
+
     const order = createOrder({
       userId: currentUser?.id ?? "guest",
       customerName: recipientName.trim(),
@@ -322,6 +343,7 @@ export default function CheckoutPage() {
         country: GEO_DATA[countryCode].name,
         phone: `${phoneCode} ${phone.trim()}`,
       },
+      billingAddress,
       paymentMethod: "CARD",
       items: orderItems,
       subtotal,
@@ -346,6 +368,7 @@ export default function CheckoutPage() {
       }
 
       // payment_intent.status === 'succeeded' (no redirect needed)
+      updateOrderStatus(order.id, "PROCESSING", true);
       for (const item of resolvedItems) {
         if (!item.variant) continue;
         updateProduct(item.product.id, {

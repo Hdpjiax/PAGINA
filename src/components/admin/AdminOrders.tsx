@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, MapPin, CreditCard, Package } from "lucide-react";
+import { X, MapPin, CreditCard, Package, FileText } from "lucide-react";
 import { useTranslation } from "@/i18n/useTranslation";
 import { useOrdersStore } from "@/store/useOrdersStore";
 import { Badge } from "@/components/ui/Badge";
@@ -22,6 +22,24 @@ export function AdminOrders() {
   const { locale, t, localize } = useTranslation();
   const orders = useOrdersStore((s) => s.orders);
   const updateOrderStatus = useOrdersStore((s) => s.updateOrderStatus);
+  const mergeRemoteOrders = useOrdersStore((s) => s.mergeRemoteOrders);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/orders")
+      .then((res) => res.json())
+      .then((data: { orders?: Order[] }) => {
+        if (!cancelled && Array.isArray(data.orders) && data.orders.length > 0) {
+          mergeRemoteOrders(data.orders);
+        }
+      })
+      .catch(() => {
+        // Keep local orders if offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mergeRemoteOrders]);
 
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "ALL">("ALL");
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
@@ -100,6 +118,11 @@ export function AdminOrders() {
                   <p className="text-xs text-[#78716C]">
                     {order.customerEmail}
                   </p>
+                  {order.billingAddress && !order.billingAddress.sameAsShipping && (
+                    <span className="mt-1 inline-block rounded-full bg-[#C67D53]/15 px-2 py-0.5 text-[10px] font-semibold text-[#A8643E]">
+                      {locale === "es" ? "Facturación distinta" : "Diff. billing"}
+                    </span>
+                  )}
                 </td>
                 <td className="px-5 py-4 text-xs text-[#78716C]">
                   {new Date(order.createdAt).toLocaleDateString(
@@ -190,15 +213,18 @@ export function AdminOrders() {
                 </div>
               </div>
 
-              {/* Shipping & Payment */}
+              {/* Shipping, Billing & Payment */}
               <div className="mt-5 grid grid-cols-1 gap-4 rounded-2xl border border-[#E7E2DA] bg-white p-4 text-xs">
                 <div className="flex items-start gap-2.5">
                   <MapPin className="h-4 w-4 text-[#C67D53] shrink-0 mt-0.5" />
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="font-semibold uppercase tracking-wider text-[#78716C]">
                       {t.checkout.shippingTitle}
                     </p>
-                    <p className="mt-1 text-[#1C1917]">
+                    <p className="mt-1 font-medium text-[#1C1917]">
+                      {selectedOrder.shippingAddress.recipientName}
+                    </p>
+                    <p className="text-[#1C1917]">
                       {selectedOrder.shippingAddress.street}
                     </p>
                     <p className="text-[#78716C]">
@@ -207,18 +233,88 @@ export function AdminOrders() {
                       {selectedOrder.shippingAddress.postalCode}
                     </p>
                     <p className="text-[#78716C]">
+                      {selectedOrder.shippingAddress.country} ·{" "}
                       {selectedOrder.shippingAddress.phone}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2.5 border-t border-[#E7E2DA]/70 pt-3">
-                  <CreditCard className="h-4 w-4 text-[#C67D53]" />
-                  <span className="font-semibold uppercase tracking-wider text-[#78716C]">
-                    {t.checkout.paymentTitle}:
-                  </span>
-                  <span className="font-medium text-[#1C1917]">
-                    {selectedOrder.paymentMethod}
-                  </span>
+
+                {/* Billing Address & Tax ID */}
+                <div className="flex items-start gap-2.5 border-t border-[#E7E2DA]/70 pt-3">
+                  <FileText className="h-4 w-4 text-[#C67D53] shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold uppercase tracking-wider text-[#78716C]">
+                        {locale === "es"
+                          ? "Datos de Facturación"
+                          : "Billing Details"}
+                      </p>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          selectedOrder.billingAddress &&
+                          !selectedOrder.billingAddress.sameAsShipping
+                            ? "bg-[#C67D53]/15 text-[#A8643E]"
+                            : "bg-[#F3EFE9] text-[#78716C]"
+                        }`}
+                      >
+                        {selectedOrder.billingAddress &&
+                        !selectedOrder.billingAddress.sameAsShipping
+                          ? locale === "es"
+                            ? "Distinta al envío"
+                            : "Different from shipping"
+                          : locale === "es"
+                          ? "Misma que envío"
+                          : "Same as shipping"}
+                      </span>
+                    </div>
+
+                    {selectedOrder.billingAddress ? (
+                      <>
+                        <p className="mt-1 text-[#1C1917]">
+                          {selectedOrder.billingAddress.street}
+                        </p>
+                        <p className="text-[#78716C]">
+                          {selectedOrder.billingAddress.city},{" "}
+                          {selectedOrder.billingAddress.state}{" "}
+                          {selectedOrder.billingAddress.postalCode}
+                        </p>
+                        <p className="text-[#78716C]">
+                          {selectedOrder.billingAddress.country}
+                        </p>
+                        {selectedOrder.billingAddress.taxId && (
+                          <p className="mt-1 font-semibold text-[#1C1917]">
+                            RFC / Tax ID:{" "}
+                            <span className="font-mono text-[#C67D53]">
+                              {selectedOrder.billingAddress.taxId}
+                            </span>
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <p className="mt-1 text-[#78716C]">
+                        {locale === "es"
+                          ? "Misma dirección que envío (sin RFC adicional)."
+                          : "Same as shipping address."}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E2DA]/70 pt-3">
+                  <div className="flex items-center gap-2">
+                    <CreditCard className="h-4 w-4 text-[#C67D53]" />
+                    <span className="font-semibold uppercase tracking-wider text-[#78716C]">
+                      {t.checkout.paymentTitle}:
+                    </span>
+                    <span className="font-medium text-[#1C1917]">
+                      {selectedOrder.paymentMethod} ({selectedOrder.currency ?? "USD"})
+                    </span>
+                  </div>
+                  {selectedOrder.stripePaymentIntentId && (
+                    <span className="font-mono text-[10px] text-[#78716C]">
+                      {selectedOrder.stripePaymentIntentId}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -250,28 +346,69 @@ export function AdminOrders() {
                         {localize(item.variantName)} × {item.quantity}
                       </p>
                     </div>
-                    <span className="text-sm font-semibold text-[#1C1917]">
-                      {formatPrice(item.price * item.quantity, locale)}
+                    <span className="text-sm font-semibold text-[#1C1917] tabular-nums">
+                      {formatPrice(
+                        item.price * item.quantity,
+                        locale,
+                        selectedOrder.currency ?? "USD"
+                      )}
                     </span>
                   </div>
                 ))}
               </div>
 
               {/* Total */}
-              <div className="mt-auto border-t border-[#E7E2DA] pt-4 text-sm space-y-1.5">
+              <div className="mt-auto border-t border-[#E7E2DA] pt-4 text-sm space-y-1.5 tabular-nums">
                 <div className="flex justify-between text-[#78716C]">
                   <span>{t.cart.subtotal}</span>
-                  <span>{formatPrice(selectedOrder.subtotal, locale)}</span>
+                  <span>
+                    {formatPrice(
+                      selectedOrder.subtotal,
+                      locale,
+                      selectedOrder.currency ?? "USD"
+                    )}
+                  </span>
                 </div>
                 {selectedOrder.discount > 0 && (
                   <div className="flex justify-between text-[#C67D53]">
-                    <span>{t.cart.discount}</span>
-                    <span>-{formatPrice(selectedOrder.discount, locale)}</span>
+                    <span>
+                      {t.cart.discount}
+                      {selectedOrder.couponCode ? ` (${selectedOrder.couponCode})` : ""}
+                    </span>
+                    <span>
+                      -
+                      {formatPrice(
+                        selectedOrder.discount,
+                        locale,
+                        selectedOrder.currency ?? "USD"
+                      )}
+                    </span>
                   </div>
                 )}
+                <div className="flex justify-between text-[#78716C]">
+                  <span>{t.cart.shipping}</span>
+                  <span>
+                    {selectedOrder.shipping === 0
+                      ? t.cart.free
+                      : formatPrice(
+                          selectedOrder.shipping,
+                          locale,
+                          selectedOrder.currency ?? "USD"
+                        )}
+                  </span>
+                </div>
                 <div className="flex justify-between font-semibold text-base text-[#1C1917] pt-2 border-t border-[#E7E2DA]/60">
                   <span>{t.cart.total}</span>
-                  <span>{formatPrice(selectedOrder.total, locale)}</span>
+                  <span>
+                    {formatPrice(
+                      selectedOrder.total,
+                      locale,
+                      selectedOrder.currency ?? "USD"
+                    )}{" "}
+                    <span className="text-xs font-normal text-[#78716C]">
+                      {selectedOrder.currency ?? "USD"}
+                    </span>
+                  </span>
                 </div>
               </div>
             </motion.aside>
