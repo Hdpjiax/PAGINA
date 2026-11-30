@@ -10,8 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@stripe/react-stripe-js": "^7.1.0",
-    "@stripe/stripe-js": "^10.4.0",
+    "@paypal/react-paypal-js": "^10.6.1",
     "@supabase/supabase-js": "^2.119.2",
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
@@ -21,7 +20,6 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "sonner": "^2.0.8",
-    "stripe": "^23.2.0",
     "tailwind-merge": "^3.7.1",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"

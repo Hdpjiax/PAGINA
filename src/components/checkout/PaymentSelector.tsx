@@ -1,135 +1,109 @@
 "use client";
 
-import React, { useCallback, useEffect } from "react";
-import { loadStripe } from "@stripe/stripe-js";
+import React, { useEffect } from "react";
 import {
-  Elements,
-  PaymentElement,
-  useElements,
-  useStripe,
-} from "@stripe/react-stripe-js";
+  PayPalScriptProvider,
+  PayPalCardFieldsProvider,
+  PayPalNameField,
+  PayPalNumberField,
+  PayPalExpiryField,
+  PayPalCVVField,
+  PayPalButtons,
+  usePayPalCardFields,
+} from "@paypal/react-paypal-js";
 import { motion } from "framer-motion";
 import { AlertCircle, Lock, ShieldCheck } from "lucide-react";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/utils";
-import type { StripeCurrency } from "@/lib/stripe";
+import type { PayPalCurrency } from "@/lib/paypal";
 
-// ─── Stripe singleton (browser only) ────────────────────────────────────────
-const stripePromise = loadStripe(
-  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""
-);
+const PAYPAL_CLIENT_ID = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID ?? "";
 
-// ─── Editorial warm palette for Stripe Elements ──────────────────────────────
-const STRIPE_APPEARANCE = {
-  theme: "stripe" as const,
-  variables: {
-    colorPrimary: "#B87A56",
-    colorBackground: "#FAF8F5",
-    colorText: "#1C1917",
-    colorDanger: "#e11d48",
-    fontFamily: '"Libre Baskerville", Georgia, serif',
-    borderRadius: "12px",
-    spacingUnit: "4px",
+const PAYPAL_FIELD_STYLE = {
+  input: {
+    "font-size": "14px",
+    "font-family": '"Plus Jakarta Sans", system-ui, sans-serif',
+    color: "#1C1917",
+    padding: "12px 14px",
+    "background-color": "#FFFFFF",
   },
-  rules: {
-    ".Input": { border: "1px solid #E7E2DA", boxShadow: "none" },
-    ".Input:focus": {
-      border: "1px solid #B87A56",
-      boxShadow: "0 0 0 3px rgba(184,122,86,0.15)",
-    },
-    ".Label": {
-      color: "#78716C",
-      fontSize: "11px",
-      fontWeight: "600",
-      letterSpacing: "0.12em",
-      textTransform: "uppercase",
-    },
-    ".Tab": { border: "1px solid #E7E2DA" },
-    ".Tab:hover": { border: "1px solid #B87A56" },
-    ".Tab--selected": {
-      border: "1px solid #1C1917",
-      backgroundColor: "#1C1917",
-      color: "#FAF8F5",
-    },
+  ".invalid": {
+    color: "#e11d48",
   },
 };
 
-// ─── Inner form — MUST live inside <Elements> ────────────────────────────────
-interface PaymentFormProps {
-  onReady: (
-    stripe: ReturnType<typeof useStripe>,
-    elements: ReturnType<typeof useElements>
-  ) => void;
+export interface PayPalCaptureResult {
+  paypalOrderId: string;
+  cardBrand?: string;
+  cardLast4?: string;
+  cardExpMonth?: number;
+  cardExpYear?: number;
 }
 
-function PaymentForm({ onReady }: PaymentFormProps) {
-  const stripe = useStripe();
-  const elements = useElements();
-
-  useEffect(() => {
-    if (stripe && elements) onReady(stripe, elements);
-  }, [stripe, elements, onReady]);
-
-  return <PaymentElement className="mt-4" options={{ layout: "tabs" }} />;
-}
-
-// ─── Public handle exposed to checkout page ───────────────────────────────────
 export interface PaymentSelectorHandle {
-  confirmPayment: (returnUrl: string) => Promise<{ error?: string }>;
+  submitCardFields: () => Promise<{ error?: string }>;
 }
 
-interface PaymentSelectorProps {
-  clientSecret: string | null;
-  clientSecretLoading: boolean;
-  /** Error message from the payment-intent API, if any */
-  clientSecretError?: string | null;
-  stripeCurrency: StripeCurrency;
-  setStripeCurrency: (c: StripeCurrency) => void;
+interface CardFieldsBridgeProps {
   controlRef: React.MutableRefObject<PaymentSelectorHandle | null>;
 }
 
+function CardFieldsBridge({ controlRef }: CardFieldsBridgeProps) {
+  const { cardFieldsForm } = usePayPalCardFields();
+
+  useEffect(() => {
+    controlRef.current = {
+      submitCardFields: async () => {
+        if (!cardFieldsForm) {
+          return { error: "PayPal Card Fields not ready yet" };
+        }
+        try {
+          await cardFieldsForm.submit();
+          return {};
+        } catch (err) {
+          return {
+            error:
+              err instanceof Error
+                ? err.message
+                : "Card validation or payment failed",
+          };
+        }
+      },
+    };
+  }, [cardFieldsForm, controlRef]);
+
+  return null;
+}
+
+interface PaymentSelectorProps {
+  currency: PayPalCurrency;
+  setCurrency: (c: PayPalCurrency) => void;
+  controlRef: React.MutableRefObject<PaymentSelectorHandle | null>;
+  createPayPalOrder: () => Promise<string>;
+  onPayPalApprove: (paypalOrderId: string) => Promise<void>;
+  onPayPalError: (message: string) => void;
+}
+
 export function PaymentSelector({
-  clientSecret,
-  clientSecretLoading,
-  clientSecretError,
-  stripeCurrency,
-  setStripeCurrency,
+  currency,
+  setCurrency,
   controlRef,
+  createPayPalOrder,
+  onPayPalApprove,
+  onPayPalError,
 }: PaymentSelectorProps) {
   const { locale } = useTranslation();
-  const handleReady = useCallback(
-    (
-      s: ReturnType<typeof useStripe>,
-      e: ReturnType<typeof useElements>
-    ) => {
-      controlRef.current = {
-        confirmPayment: async (returnUrl: string) => {
-          if (!s || !e) return { error: "Stripe not initialised" };
-          const result = await s.confirmPayment({
-            elements: e,
-            confirmParams: { return_url: returnUrl },
-            redirect: "if_required",
-          });
-          if (result.error)
-            return { error: result.error.message ?? "Payment failed" };
-          return {};
-        },
-      };
-    },
-    [controlRef]
-  );
 
   return (
     <div className="rounded-3xl bg-white p-6 sm:p-8 shadow-[0_12px_40px_-16px_rgba(28,25,23,0.1)]">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-serif text-xl font-medium text-[#1C1917]">
-          2.{" "}
-          {locale === "es" ? "Método de Pago" : "Payment Method"}
+          2. {locale === "es" ? "Método de Pago" : "Payment Method"}
         </h2>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3EFE9] px-3 py-1 text-[11px] font-semibold text-emerald-800">
           <ShieldCheck className="h-3.5 w-3.5" />
-          Stripe Secure · On-Page
+          PayPal Card Fields · On-Page
         </span>
       </div>
 
@@ -152,12 +126,12 @@ export function PaymentSelector({
           </div>
           <div className="inline-flex rounded-full bg-[#F3EFE9] p-1 shadow-inner">
             {(["USD", "MXN"] as const).map((cur) => {
-              const active = stripeCurrency === cur;
+              const active = currency === cur;
               return (
                 <button
                   key={cur}
                   type="button"
-                  onClick={() => setStripeCurrency(cur)}
+                  onClick={() => setCurrency(cur)}
                   className={cn(
                     "relative z-10 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer tabular-nums",
                     active
@@ -183,65 +157,120 @@ export function PaymentSelector({
           </div>
         </div>
 
-        {/* ── Stripe PaymentElement area ── */}
-        <div className="min-h-[180px]">
-          {/* Loading state */}
-          {clientSecretLoading && (
-            <div className="flex flex-col items-center justify-center gap-3 py-10">
-              <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#E7E2DA] border-t-[#C67D53]" />
-              <p className="text-xs text-[#78716C]">
-                {locale === "es"
-                  ? "Cargando pasarela segura de Stripe..."
-                  : "Loading Stripe secure gateway..."}
-              </p>
-            </div>
-          )}
-
-          {/* Error state — show exact error, never fall back to redirect text */}
-          {!clientSecretLoading && clientSecretError && (
-            <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <p className="leading-relaxed">
-                <span className="font-semibold block mb-0.5">
-                  {locale === "es"
-                    ? "Error al preparar el pago:"
-                    : "Payment initialisation error:"}
-                </span>
-                {clientSecretError}
-              </p>
-            </div>
-          )}
-
-          {/* No-key guard */}
-          {!clientSecretLoading && !clientSecretError && !clientSecret && (
-            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-700">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <p>
-                {locale === "es"
-                  ? "No se pudo preparar el formulario de pago. Verifica tu conexión e intenta de nuevo."
-                  : "Could not load the payment form. Check your connection and try again."}
-              </p>
-            </div>
-          )}
-
-          {/* ✅ Mounted PaymentElement */}
-          {!clientSecretLoading && clientSecret && (
-            <Elements
-              stripe={stripePromise}
-              options={{ clientSecret, appearance: STRIPE_APPEARANCE }}
+        {/* ── PayPal Card Fields (No redirect) ── */}
+        {!PAYPAL_CLIENT_ID ? (
+          <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              {locale === "es"
+                ? "Falta configurar NEXT_PUBLIC_PAYPAL_CLIENT_ID y PAYPAL_CLIENT_SECRET en .env.local y Vercel para activar PayPal Card Fields."
+                : "Set NEXT_PUBLIC_PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET in .env.local and Vercel to enable PayPal Card Fields."}
+            </p>
+          </div>
+        ) : (
+          <PayPalScriptProvider
+            key={currency}
+            options={{
+              clientId: PAYPAL_CLIENT_ID,
+              currency,
+              components: "card-fields,buttons",
+            }}
+          >
+            <PayPalCardFieldsProvider
+              createOrder={createPayPalOrder}
+              onApprove={async (data) => {
+                await onPayPalApprove(data.orderID);
+              }}
+              onError={(err) => {
+                const msg =
+                  err instanceof Error
+                    ? err.message
+                    : locale === "es"
+                    ? "No se pudo procesar la tarjeta con PayPal."
+                    : "Could not process card with PayPal.";
+                onPayPalError(msg);
+              }}
+              style={PAYPAL_FIELD_STYLE}
             >
-              <PaymentForm onReady={handleReady} />
-            </Elements>
-          )}
-        </div>
+              <CardFieldsBridge controlRef={controlRef} />
+
+              <div className="space-y-3">
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#78716C]">
+                    {locale === "es"
+                      ? "Nombre en la tarjeta"
+                      : "Cardholder Name"}
+                  </label>
+                  <div className="overflow-hidden rounded-xl border border-[#E7E2DA] bg-white focus-within:border-[#B87A56]">
+                    <PayPalNameField />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#78716C]">
+                    {locale === "es" ? "Número de tarjeta" : "Card Number"}
+                  </label>
+                  <div className="overflow-hidden rounded-xl border border-[#E7E2DA] bg-white focus-within:border-[#B87A56]">
+                    <PayPalNumberField />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#78716C]">
+                      {locale === "es" ? "Caducidad (MM/AA)" : "Expiry (MM/YY)"}
+                    </label>
+                    <div className="overflow-hidden rounded-xl border border-[#E7E2DA] bg-white focus-within:border-[#B87A56]">
+                      <PayPalExpiryField />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#78716C]">
+                      CVV / CVC
+                    </label>
+                    <div className="overflow-hidden rounded-xl border border-[#E7E2DA] bg-white focus-within:border-[#B87A56]">
+                      <PayPalCVVField />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </PayPalCardFieldsProvider>
+
+            {/* Optional quick PayPal wallet button */}
+            <div className="pt-2">
+              <div className="relative flex items-center py-2">
+                <div className="flex-grow border-t border-[#E7E2DA]" />
+                <span className="mx-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#78716C]">
+                  {locale === "es" ? "o paga rápido con" : "or express checkout"}
+                </span>
+                <div className="flex-grow border-t border-[#E7E2DA]" />
+              </div>
+              <PayPalButtons
+                style={{ layout: "horizontal", height: 42, tagline: false }}
+                createOrder={createPayPalOrder}
+                onApprove={async (data) => {
+                  await onPayPalApprove(data.orderID);
+                }}
+                onError={(err) => {
+                  const msg =
+                    err instanceof Error
+                      ? err.message
+                      : "PayPal checkout error";
+                  onPayPalError(msg);
+                }}
+              />
+            </div>
+          </PayPalScriptProvider>
+        )}
 
         {/* Footer badge */}
         <div className="flex items-start gap-2 text-[11px] text-[#78716C]">
           <Lock className="h-3.5 w-3.5 shrink-0 text-emerald-700 mt-0.5" />
           <p>
             {locale === "es"
-              ? "Pago directo en nomahome.us · Cifrado SSL 256-bit · PCI DSS compliant"
-              : "On-page checkout at nomahome.us · 256-bit SSL · PCI DSS compliant"}
+              ? "Pago directo en nomahome.us · Sin redirecciones · PCI DSS compliant"
+              : "On-page checkout at nomahome.us · No redirects · PCI DSS compliant"}
           </p>
         </div>
       </motion.div>

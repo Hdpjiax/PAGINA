@@ -132,6 +132,7 @@ export interface Order {
   total: number;
   couponCode?: string;
   currency?: "USD" | "MXN";
+  paypalOrderId?: string;
   stripeSessionId?: string;
   stripePaymentIntentId?: string;
   cardBrand?: string;

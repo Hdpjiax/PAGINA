@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 
 import { useRouter } from "next/navigation";
@@ -29,7 +29,7 @@ import {
   lookupPostalCode,
   type SupportedCountry,
 } from "@/data/geoData";
-import type { StripeCurrency } from "@/lib/stripe";
+import type { PayPalCurrency } from "@/lib/paypal";
 
 const contactSchema = z.object({
   recipientName: z
@@ -109,12 +109,9 @@ export default function CheckoutPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // ── Stripe Elements state ──────────────────────────────────────────────────
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
-  const [clientSecretLoading, setClientSecretLoading] = useState(false);
-  const [clientSecretError, setClientSecretError] = useState<string | null>(null);
-  const [currentPaymentIntentId, setCurrentPaymentIntentId] = useState<string | null>(null);
+  // ── PayPal Card Fields state ───────────────────────────────────────────────
   const paymentRef = useRef<PaymentSelectorHandle | null>(null);
+  const activeOrderIdRef = useRef<string | null>(null);
 
   // ── Derived totals ─────────────────────────────────────────────────────────
   const resolvedItems = useMemo(
@@ -141,67 +138,203 @@ export default function CheckoutPage() {
   const shipping = afterDiscount === 0 || afterDiscount >= 1200 ? 0 : 85;
   const total = afterDiscount + shipping;
 
-  // ── Fetch PaymentIntent when cart or currency changes ──────────────────────
-  useEffect(() => {
-    if (resolvedItems.length === 0) return;
+  // ── Helper to build & persist a PENDING order before PayPal capture ────────
+  const ensurePendingOrder = useCallback((): string => {
+    if (activeOrderIdRef.current) return activeOrderIdRef.current;
 
-    let cancelled = false;
+    const orderItems = resolvedItems.map((i) => ({
+      productId: i.product.id,
+      variantId: i.variant?.id ?? "",
+      productName: i.product.name,
+      variantName: i.variant?.name ?? { es: "Estándar", en: "Standard" },
+      image: i.variant?.image || i.product.images[0],
+      price: i.product.price,
+      quantity: i.quantity,
+    }));
 
-    const loadIntent = async () => {
-      await Promise.resolve();
-      if (cancelled) return;
-
-      setClientSecretLoading(true);
-      setClientSecret(null);
-      setClientSecretError(null);
-
-      try {
-        const res = await fetch("/api/checkout/payment-intent", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            orderId: `pi-preview-${Date.now()}`,
-            customerEmail: email.trim() || "guest@nomahome.us",
-            currency: stripeCurrency.toLowerCase(),
-            couponCode: couponCode ?? null,
-            shippingUsd: shipping,
-            items: resolvedItems.map((i) => ({
-              productId: i.product.id,
-              unitAmountUsd: i.product.price,
-              quantity: i.quantity,
-            })),
-          }),
-        });
-        const data = (await res.json()) as {
-          clientSecret?: string;
-          paymentIntentId?: string;
-          error?: string;
+    const billingAddress = sameAsShipping
+      ? {
+          sameAsShipping: true,
+          street: `${street.trim() || "Por definir"}, Col. ${colonia}`,
+          city,
+          state: stateName,
+          postalCode: postalCode.trim() || "00000",
+          country: GEO_DATA[countryCode].name,
+          taxId: taxId.trim() || undefined,
+        }
+      : {
+          sameAsShipping: false,
+          street: billingStreet.trim() || "Por definir",
+          city: billingCity,
+          state: billingState,
+          postalCode: billingZip.trim() || "00000",
+          country: GEO_DATA[billingCountry].name,
+          taxId: taxId.trim() || undefined,
         };
-        if (cancelled) return;
-        if (!res.ok || !data.clientSecret) {
-          throw new Error(data.error ?? "Could not initialise payment");
-        }
-        setClientSecret(data.clientSecret);
-        setCurrentPaymentIntentId(data.paymentIntentId ?? null);
-      } catch (err) {
-        if (cancelled) return;
-        const msg =
-          err instanceof Error ? err.message : "Could not prepare payment.";
-        setClientSecretError(msg);
-        toast.error(msg);
-      } finally {
-        if (!cancelled) {
-          setClientSecretLoading(false);
-        }
+
+    const order = createOrder({
+      userId: currentUser?.id ?? "guest",
+      customerName: recipientName.trim() || "Cliente NOMA",
+      customerEmail: email.trim().toLowerCase() || "guest@nomahome.us",
+      shippingAddress: {
+        label: defaultAddr?.label ?? "Envío",
+        recipientName: recipientName.trim() || "Cliente NOMA",
+        street: `${street.trim() || "Por definir"}, Col. ${colonia}`,
+        city,
+        state: stateName,
+        postalCode: postalCode.trim() || "00000",
+        country: GEO_DATA[countryCode].name,
+        phone: `${phoneCode} ${phone.trim()}`,
+      },
+      billingAddress,
+      paymentMethod: "CARD",
+      items: orderItems,
+      subtotal,
+      discount,
+      shipping,
+      total,
+      couponCode: couponCode ?? undefined,
+      currency: stripeCurrency,
+    });
+
+    activeOrderIdRef.current = order.id;
+    return order.id;
+  }, [
+    resolvedItems,
+    sameAsShipping,
+    street,
+    colonia,
+    city,
+    stateName,
+    postalCode,
+    countryCode,
+    taxId,
+    billingStreet,
+    billingCity,
+    billingState,
+    billingZip,
+    billingCountry,
+    createOrder,
+    currentUser?.id,
+    recipientName,
+    email,
+    defaultAddr?.label,
+    phoneCode,
+    phone,
+    subtotal,
+    discount,
+    shipping,
+    total,
+    couponCode,
+    stripeCurrency,
+  ]);
+
+  const createPayPalOrder = useCallback(async (): Promise<string> => {
+    const orderId = ensurePendingOrder();
+    const res = await fetch("/api/checkout/paypal/create-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId,
+        currency: stripeCurrency,
+        couponCode: couponCode ?? null,
+        shippingUsd: shipping,
+        items: resolvedItems.map((i) => ({
+          productId: i.product.id,
+          unitAmountUsd: i.product.price,
+          quantity: i.quantity,
+        })),
+      }),
+    });
+
+    const data = (await res.json()) as {
+      paypalOrderId?: string;
+      error?: string;
+    };
+    if (!res.ok || !data.paypalOrderId) {
+      throw new Error(data.error ?? "Could not create PayPal order");
+    }
+    return data.paypalOrderId;
+  }, [ensurePendingOrder, stripeCurrency, couponCode, shipping, resolvedItems]);
+
+  const onPayPalApprove = useCallback(
+    async (paypalOrderId: string) => {
+      const orderId = ensurePendingOrder();
+      const capRes = await fetch("/api/checkout/paypal/capture-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paypalOrderId, orderId }),
+      });
+
+      const capData = (await capRes.json()) as {
+        captured?: boolean;
+        cardBrand?: string;
+        cardLast4?: string;
+        cardExpMonth?: number;
+        cardExpYear?: number;
+        error?: string;
+      };
+
+      if (!capRes.ok || !capData.captured) {
+        setIsProcessing(false);
+        toast.error(capData.error ?? "Payment capture failed");
+        return;
       }
-    };
 
-    void loadIntent();
+      updateOrderStatus(orderId, "PROCESSING", true, true);
+      if (
+        capData.cardBrand ||
+        capData.cardLast4 ||
+        capData.cardExpMonth ||
+        capData.cardExpYear
+      ) {
+        setOrderCardDetails(
+          orderId,
+          capData.cardBrand,
+          capData.cardLast4,
+          capData.cardExpMonth,
+          capData.cardExpYear
+        );
+      }
 
-    return () => {
-      cancelled = true;
-    };
-  }, [resolvedItems, stripeCurrency, couponCode, shipping, email]);
+      for (const item of resolvedItems) {
+        if (!item.variant) continue;
+        updateProduct(item.product.id, {
+          variants: item.product.variants.map((v) =>
+            v.id === item.variant!.id
+              ? { ...v, stock: Math.max(0, v.stock - item.quantity) }
+              : v
+          ),
+        });
+      }
+      clearCart();
+
+      confetti({
+        particleCount: 75,
+        spread: 65,
+        origin: { y: 0.6 },
+        colors: ["#C67D53", "#1C1917", "#E7E2DA"],
+      });
+
+      toast.success(t.checkout.orderSuccessTitle);
+      router.push(`/order/${orderId}?payment=approved`);
+    },
+    [
+      ensurePendingOrder,
+      updateOrderStatus,
+      setOrderCardDetails,
+      resolvedItems,
+      updateProduct,
+      clearCart,
+      t.checkout.orderSuccessTitle,
+      router,
+    ]
+  );
+
+  const onPayPalError = useCallback((message: string) => {
+    setIsProcessing(false);
+    toast.error(message);
+  }, []);
 
   // ── Geo helpers ────────────────────────────────────────────────────────────
   const handleCountryChange = (next: SupportedCountry) => {
@@ -301,7 +434,7 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (!clientSecret || !paymentRef.current) {
+    if (!paymentRef.current) {
       toast.error(
         locale === "es"
           ? "El formulario de pago aún no está listo. Espera un momento."
@@ -311,145 +444,25 @@ export default function CheckoutPage() {
     }
 
     setIsProcessing(true);
-
-    // Create order in PENDING state + decrement stock optimistically
-    const orderItems = resolvedItems.map((i) => ({
-      productId: i.product.id,
-      variantId: i.variant?.id ?? "",
-      productName: i.product.name,
-      variantName: i.variant?.name ?? { es: "Estándar", en: "Standard" },
-      image: i.variant?.image || i.product.images[0],
-      price: i.product.price,
-      quantity: i.quantity,
-    }));
-
-    const billingAddress = sameAsShipping
-      ? {
-        sameAsShipping: true,
-        street: `${street.trim()}, Col. ${colonia}`,
-        city,
-        state: stateName,
-        postalCode: postalCode.trim(),
-        country: GEO_DATA[countryCode].name,
-        taxId: taxId.trim() || undefined,
-      }
-      : {
-        sameAsShipping: false,
-        street: billingStreet.trim(),
-        city: billingCity,
-        state: billingState,
-        postalCode: billingZip.trim(),
-        country: GEO_DATA[billingCountry].name,
-        taxId: taxId.trim() || undefined,
-      };
-
-    const order = createOrder({
-      userId: currentUser?.id ?? "guest",
-      customerName: recipientName.trim(),
-      customerEmail: email.trim().toLowerCase(),
-      shippingAddress: {
-        label: defaultAddr?.label ?? "Envío",
-        recipientName: recipientName.trim(),
-        street: `${street.trim()}, Col. ${colonia}`,
-        city,
-        state: stateName,
-        postalCode: postalCode.trim(),
-        country: GEO_DATA[countryCode].name,
-        phone: `${phoneCode} ${phone.trim()}`,
-      },
-      billingAddress,
-      paymentMethod: "CARD",
-      items: orderItems,
-      subtotal,
-      discount,
-      shipping,
-      total,
-      couponCode: couponCode ?? undefined,
-      currency: stripeCurrency,
-      stripePaymentIntentId: currentPaymentIntentId ?? undefined,
-    });
-
-    const returnUrl = `${window.location.origin}/order/${order.id}?payment=approved`;
+    ensurePendingOrder();
 
     try {
-      const { error } = await paymentRef.current.confirmPayment(returnUrl);
+      const { error } = await paymentRef.current.submitCardFields();
 
       if (error) {
-        // Payment declined — keep cart intact, let user retry
         setIsProcessing(false);
         toast.error(error);
         return;
       }
-
-      // payment_intent.status === 'succeeded' (no redirect needed)
-      if (currentPaymentIntentId) {
-        updateOrderStatus(order.id, "PROCESSING", true, true);
-        try {
-          const patchRes = await fetch("/api/orders", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              orderId: order.id,
-              status: "PROCESSING",
-              paid: true,
-              paymentIntentId: currentPaymentIntentId,
-            }),
-          });
-          const patchData = (await patchRes.json()) as {
-            cardBrand?: string;
-            cardLast4?: string;
-            cardExpMonth?: number;
-            cardExpYear?: number;
-          };
-          if (
-            patchData.cardBrand ||
-            patchData.cardLast4 ||
-            patchData.cardExpMonth ||
-            patchData.cardExpYear
-          ) {
-            setOrderCardDetails(
-              order.id,
-              patchData.cardBrand,
-              patchData.cardLast4,
-              patchData.cardExpMonth,
-              patchData.cardExpYear
-            );
-          }
-        } catch {
-          // Non-fatal: webhook will also populate card details
-        }
-      } else {
-        updateOrderStatus(order.id, "PROCESSING", true);
-      }
-      for (const item of resolvedItems) {
-        if (!item.variant) continue;
-        updateProduct(item.product.id, {
-          variants: item.product.variants.map((v) =>
-            v.id === item.variant!.id
-              ? { ...v, stock: Math.max(0, v.stock - item.quantity) }
-              : v
-          ),
-        });
-      }
-      clearCart();
-
-      confetti({
-        particleCount: 75,
-        spread: 65,
-        origin: { y: 0.6 },
-        colors: ["#C67D53", "#1C1917", "#E7E2DA"],
-      });
-
-      toast.success(t.checkout.orderSuccessTitle);
-      router.push(`/order/${order.id}?payment=approved`);
+      // onPayPalApprove handles capture, stock decrement, confetti and navigation
     } catch (err) {
       setIsProcessing(false);
       toast.error(
         err instanceof Error
           ? err.message
           : locale === "es"
-            ? "No se pudo completar el pago."
-            : "Could not complete payment."
+          ? "No se pudo completar el pago."
+          : "Could not complete payment."
       );
     }
   };
@@ -548,15 +561,14 @@ export default function CheckoutPage() {
                 />
 
                 <PaymentSelector
-                  clientSecret={clientSecret}
-                  clientSecretLoading={clientSecretLoading}
-                  clientSecretError={clientSecretError}
-                  stripeCurrency={stripeCurrency}
-                  setStripeCurrency={(cur: StripeCurrency) => {
+                  currency={stripeCurrency}
+                  setCurrency={(cur: PayPalCurrency) => {
                     setStripeCurrency(cur);
-                    // fetchPaymentIntent re-runs via useEffect on stripeCurrency change
                   }}
                   controlRef={paymentRef}
+                  createPayPalOrder={createPayPalOrder}
+                  onPayPalApprove={onPayPalApprove}
+                  onPayPalError={onPayPalError}
                 />
               </div>
 
@@ -569,7 +581,7 @@ export default function CheckoutPage() {
                   total={total}
                   couponCode={couponCode}
                   isProcessing={isProcessing}
-                  clientSecretReady={!clientSecretLoading && !!clientSecret}
+                  clientSecretReady={Boolean(process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID)}
                   currency={stripeCurrency}
                 />
               </div>

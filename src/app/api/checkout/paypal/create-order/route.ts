@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getStripeClient, toMinorUnits, type StripeCurrency } from "@/lib/stripe";
 import { INITIAL_PRODUCTS } from "@/data/products";
 import { getServerCouponDiscountRate } from "@/lib/coupons";
+import {
+  getPayPalAccessToken,
+  getPayPalApiBase,
+  toPayPalAmount,
+  type PayPalCurrency,
+} from "@/lib/paypal";
 
 const schema = z.object({
   orderId: z.string().min(1),
-  customerEmail: z.string().email(),
-  currency: z.enum(["usd", "mxn", "USD", "MXN"]).default("usd"),
+  currency: z.enum(["usd", "mxn", "USD", "MXN"]).default("USD"),
   couponCode: z.string().nullable().optional(),
   shippingUsd: z.number().nonnegative().default(0),
   items: z
@@ -32,19 +36,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const { orderId, customerEmail, currency, couponCode, shippingUsd, items } =
-      parsed.data;
-
-    const stripe = getStripeClient();
-    if (!process.env.STRIPE_SECRET_KEY || !stripe) {
-      return NextResponse.json(
-        { error: "STRIPE_SECRET_KEY is not configured on the server." },
-        { status: 500 }
-      );
-    }
-
-    const upperCurrency = currency.toUpperCase() as StripeCurrency;
-    const stripeCurrency = upperCurrency.toLowerCase() as "usd" | "mxn";
+    const { orderId, currency, couponCode, shippingUsd, items } = parsed.data;
+    const upperCurrency = currency.toUpperCase() as PayPalCurrency;
 
     // Server-side price verification against catalog
     let serverSubtotalUsd = 0;
@@ -65,28 +58,53 @@ export async function POST(req: Request) {
       afterDiscountUsd === 0 || afterDiscountUsd >= 1200
         ? 0
         : shippingUsd > 0
-          ? 85
-          : 0;
+        ? 85
+        : 0;
     const serverTotalUsd = afterDiscountUsd + serverShippingUsd;
 
-    // toMinorUnits converts USD → MXN (×20) then → cents (×100)
-    const amount = toMinorUnits(serverTotalUsd, upperCurrency);
+    const value = toPayPalAmount(serverTotalUsd, upperCurrency);
+    const accessToken = await getPayPalAccessToken();
 
-    const paymentIntent = await stripe.paymentIntents.create({
-      amount,
-      currency: stripeCurrency,
-      automatic_payment_methods: { enabled: true },
-      receipt_email: customerEmail,
-      metadata: { orderId },
+    const ppRes = await fetch(`${getPayPalApiBase()}/v2/checkout/orders`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        intent: "CAPTURE",
+        purchase_units: [
+          {
+            reference_id: orderId,
+            custom_id: orderId,
+            description: "NOMA HOME Order",
+            amount: {
+              currency_code: upperCurrency,
+              value,
+            },
+          },
+        ],
+      }),
     });
 
-    return NextResponse.json({
-      clientSecret: paymentIntent.client_secret,
-      paymentIntentId: paymentIntent.id,
-    });
+    const ppData = (await ppRes.json()) as {
+      id?: string;
+      message?: string;
+      details?: Array<{ description?: string }>;
+    };
+
+    if (!ppRes.ok || !ppData.id) {
+      const detail =
+        ppData.details?.[0]?.description ||
+        ppData.message ||
+        "Could not create PayPal order";
+      return NextResponse.json({ error: detail }, { status: 500 });
+    }
+
+    return NextResponse.json({ paypalOrderId: ppData.id });
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : "Failed to create PaymentIntent";
+      err instanceof Error ? err.message : "Failed to create PayPal order";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

@@ -94,6 +94,7 @@ CREATE TABLE IF NOT EXISTS public.orders (
   total NUMERIC(10, 2) NOT NULL,
   currency TEXT NOT NULL DEFAULT 'USD' CHECK (currency IN ('USD', 'MXN')),
   coupon_code TEXT,
+  paypal_order_id TEXT,
   stripe_payment_intent_id TEXT,
   card_brand TEXT,
   card_last4 TEXT,

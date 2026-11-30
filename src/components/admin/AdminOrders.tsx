@@ -105,15 +105,13 @@ export function AdminOrders() {
                 <td className="px-5 py-4 font-semibold text-[#C67D53]">
                   <p>{order.orderNumber}</p>
                   <p className="text-[11px] font-normal text-[#78716C] tabular-nums">
-                    Stripe · {order.currency ?? "USD"}
+                    {order.paypalOrderId ? "PayPal" : "Pago"} · {order.currency ?? "USD"}
                     {order.cardLast4
                       ? ` · ${(order.cardBrand ?? "Card").toUpperCase()} •••• ${order.cardLast4}${
                           order.cardExpMonth && order.cardExpYear
                             ? ` (${String(order.cardExpMonth).padStart(2, "0")}/${String(order.cardExpYear).slice(-2)})`
                             : ""
                         }`
-                      : order.stripeSessionId
-                      ? ` (${order.stripeSessionId.slice(0, 12)}…)`
                       : ""}
                   </p>
                 </td>
