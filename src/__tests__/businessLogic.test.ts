@@ -3,6 +3,8 @@ import { useCartStore, getCouponDiscountRate } from "@/store/useCartStore";
 import { useCatalogStore } from "@/store/useCatalogStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useOrdersStore } from "@/store/useOrdersStore";
+import { toMinorUnits } from "@/lib/stripe";
+import { formatPrice } from "@/lib/utils";
 
 describe("NOMA HOME Business Logic", () => {
   beforeEach(() => {
@@ -117,5 +119,39 @@ describe("NOMA HOME Business Logic", () => {
     const blockedLogin = auth.login("nuevo@nomahome.us", "Secret123!");
     expect(blockedLogin.ok).toBe(false);
     expect(blockedLogin.error).toBe("blocked");
+  });
+
+  it("calculates USD and MXN Stripe minor units and formats binational prices", () => {
+    expect(toMinorUnits(100, "USD")).toBe(10000);
+    expect(toMinorUnits(100, "MXN")).toBe(200000);
+
+    expect(formatPrice(100, "en", "USD")).toBe("$100");
+    expect(formatPrice(100, "es", "MXN")).toContain("2,000");
+
+    const stripeOrder = useOrdersStore.getState().createOrder({
+      userId: "usr-cust-1",
+      customerName: "Mateo Rivera",
+      customerEmail: "cliente@nomahome.us",
+      shippingAddress: {
+        label: "Casa",
+        recipientName: "Mateo Rivera",
+        street: "Calle Colima 224",
+        city: "Cuauhtémoc",
+        state: "Ciudad de México",
+        postalCode: "06700",
+        country: "México",
+        phone: "+52 55 8392 1400",
+      },
+      paymentMethod: "CARD",
+      items: [],
+      subtotal: 500,
+      discount: 0,
+      shipping: 85,
+      total: 585,
+      currency: "MXN",
+    });
+
+    expect(stripeOrder.currency).toBe("MXN");
+    expect(stripeOrder.status).toBe("PENDING");
   });
 });

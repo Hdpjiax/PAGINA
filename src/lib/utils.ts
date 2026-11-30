@@ -6,13 +6,18 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatPrice(amount: number, locale: Locale = "es"): string {
+export function formatPrice(
+  amount: number,
+  locale: Locale = "es",
+  currency: "USD" | "MXN" = "USD"
+): string {
+  const value = currency === "MXN" ? amount * 20 : amount;
   return new Intl.NumberFormat(locale === "es" ? "es-MX" : "en-US", {
     style: "currency",
-    currency: "USD",
+    currency,
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(amount);
+  }).format(value);
 }
 
 export function slugify(text: string): string {

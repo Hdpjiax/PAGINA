@@ -250,39 +250,47 @@ export default function CheckoutPage() {
         country: GEO_DATA[countryCode].name,
         phone: `${phoneCode} ${phone.trim()}`,
       },
-      paymentMethod,
+      paymentMethod: "CARD",
       items: orderItems,
       subtotal,
       discount,
       shipping,
       total,
       couponCode: couponCode ?? undefined,
+      currency: stripeCurrency,
     });
 
     if (paymentMethod === "CARD") {
       try {
-        const res = await fetch("/api/checkout", {
+        const res = await fetch("/api/checkout/stripe", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             orderId: order.id,
             orderNumber: order.orderNumber,
             customerEmail: email.trim().toLowerCase(),
-            currency: stripeCurrency,
+            currency: stripeCurrency.toLowerCase(),
+            couponCode: couponCode ?? null,
             locale,
             items: resolvedItems.map((i) => ({
+              productId: i.product.id,
               name: i.product.name[locale],
               variantName: i.variant?.name[locale],
               image: i.variant?.image || i.product.images[0],
               unitAmountUsd: i.product.price,
               quantity: i.quantity,
             })),
-            discountUsd: discount,
             shippingUsd: shipping,
           }),
         });
-        const data = (await res.json()) as { url?: string; error?: string };
-        if (!res.ok || !data.url) {
+        const data = (await res.json()) as {
+          url?: string;
+          mock?: boolean;
+          redirectUrl?: string;
+          error?: string;
+        };
+        const targetUrl = data.url || (data.mock ? data.redirectUrl : undefined);
+        if (!res.ok || !targetUrl) {
           throw new Error(data.error || "Stripe Checkout unavailable");
         }
 
@@ -297,7 +305,7 @@ export default function CheckoutPage() {
           });
         }
         clearCart();
-        window.location.href = data.url;
+        window.location.href = targetUrl;
         return;
       } catch (err) {
         setIsProcessing(false);

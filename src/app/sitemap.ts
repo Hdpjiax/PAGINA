@@ -3,7 +3,7 @@ import { INITIAL_PRODUCTS } from "@/data/products";
 import { INITIAL_CATEGORIES } from "@/data/categories";
 
 const BASE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://atelierhome.vercel.app";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://nomahome.us";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes: MetadataRoute.Sitemap = [

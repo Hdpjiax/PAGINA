@@ -3,7 +3,7 @@
 import React, { Suspense, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -45,7 +45,10 @@ export default function OrderReceiptPage() {
 
 function OrderReceiptContent() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
   const id = params?.id;
+  const paymentApproved = searchParams.get("payment") === "approved";
+  const stripeSessionId = searchParams.get("session_id");
 
   const { locale, t, localize } = useTranslation();
   const mounted = useHydrated();
@@ -55,6 +58,7 @@ function OrderReceiptContent() {
     () => orders.find((o) => o.id === id || o.orderNumber === id) ?? null,
     [orders, id]
   );
+  const orderCurrency = order?.currency ?? "USD";
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
@@ -107,7 +111,15 @@ function OrderReceiptContent() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {(paymentApproved || stripeSessionId) && (
+                    <Badge variant="success">
+                      {locale === "es"
+                        ? "Pago Confirmado · Stripe"
+                        : "Payment Approved · Stripe"}
+                    </Badge>
+                  )}
+                  <Badge variant="outline">{orderCurrency}</Badge>
                   <CheckCircle2 className="h-5 w-5 text-emerald-700" />
                   <Badge
                     variant={
@@ -175,8 +187,8 @@ function OrderReceiptContent() {
                         {localize(item.variantName)} × {item.quantity}
                       </p>
                     </div>
-                    <span className="text-sm font-semibold text-[#1C1917]">
-                      {formatPrice(item.price * item.quantity, locale)}
+                    <span className="text-sm font-semibold text-[#1C1917] tabular-nums">
+                      {formatPrice(item.price * item.quantity, locale, orderCurrency)}
                     </span>
                   </div>
                 ))}

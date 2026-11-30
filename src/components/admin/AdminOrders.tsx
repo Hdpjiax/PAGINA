@@ -85,7 +85,13 @@ export function AdminOrders() {
                 className="cursor-pointer hover:bg-[#FAF8F5] transition-colors"
               >
                 <td className="px-5 py-4 font-semibold text-[#C67D53]">
-                  {order.orderNumber}
+                  <p>{order.orderNumber}</p>
+                  <p className="text-[11px] font-normal text-[#78716C] tabular-nums">
+                    Stripe · {order.currency ?? "USD"}
+                    {order.stripeSessionId
+                      ? ` (${order.stripeSessionId.slice(0, 12)}…)`
+                      : ""}
+                  </p>
                 </td>
                 <td className="px-5 py-4">
                   <p className="font-medium text-[#1C1917]">
@@ -100,8 +106,11 @@ export function AdminOrders() {
                     locale === "es" ? "es-MX" : "en-US"
                   )}
                 </td>
-                <td className="px-5 py-4 font-semibold text-[#1C1917]">
-                  {formatPrice(order.total, locale)}
+                <td className="px-5 py-4 font-semibold text-[#1C1917] tabular-nums">
+                  {formatPrice(order.total, locale, order.currency ?? "USD")}{" "}
+                  <span className="text-[10px] font-medium text-[#78716C]">
+                    {order.currency ?? "USD"}
+                  </span>
                 </td>
                 <td className="px-5 py-4">
                   <Badge variant={badgeVariant(order.status)}>

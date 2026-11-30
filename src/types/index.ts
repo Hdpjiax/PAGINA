@@ -120,6 +120,8 @@ export interface Order {
   shipping: number;
   total: number;
   couponCode?: string;
+  currency?: "USD" | "MXN";
+  stripeSessionId?: string;
   status: OrderStatus;
   createdAt: string;
 }

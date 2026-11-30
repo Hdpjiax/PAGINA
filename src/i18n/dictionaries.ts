@@ -299,7 +299,7 @@ export const dictionaries = {
           },
           {
             title: "3. Seguridad y almacenamiento",
-            body: "La información se resguarda mediante políticas Row Level Security (RLS) en PostgreSQL/Supabase o en almacenamiento local cifrado en tu navegador en modo demo.",
+            body: "La información se resguarda mediante políticas Row Level Security (RLS) en PostgreSQL/Supabase o en almacenamiento local cifrado en tu navegador. Para consultas de privacidad escribe a concierge@nomahome.us.",
           },
         ],
       },
@@ -658,7 +658,7 @@ export const dictionaries = {
           },
           {
             title: "3. Security & storage",
-            body: "Data is protected via Row Level Security (RLS) policies in PostgreSQL/Supabase or stored locally in your browser in demo mode.",
+            body: "Data is protected via Row Level Security (RLS) policies in PostgreSQL/Supabase or stored locally in your browser. For privacy inquiries contact concierge@nomahome.us.",
           },
         ],
       },
