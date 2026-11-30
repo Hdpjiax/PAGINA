@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getStripeClient, toMinorUnits, type StripeCurrency } from "@/lib/stripe";
 import { INITIAL_PRODUCTS } from "@/data/products";
-import { getCouponDiscountRate } from "@/store/useCartStore";
+import { getServerCouponDiscountRate } from "@/lib/coupons";
 
 const stripeCheckoutSchema = z.object({
   orderId: z.string().min(1),
@@ -97,7 +97,7 @@ export async function POST(req: Request) {
       };
     });
 
-    const discountRate = getCouponDiscountRate(couponCode ?? null);
+    const discountRate = getServerCouponDiscountRate(couponCode ?? null);
     const serverDiscountUsd = Math.round(serverSubtotalUsd * discountRate);
     const afterDiscountUsd = Math.max(0, serverSubtotalUsd - serverDiscountUsd);
     const serverShippingUsd =
