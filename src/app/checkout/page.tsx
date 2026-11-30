@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import confetti from "canvas-confetti";
@@ -12,7 +12,10 @@ import { Footer } from "@/components/store/Footer";
 import { Button } from "@/components/ui/Button";
 import { CheckoutStepper } from "@/components/checkout/CheckoutStepper";
 import { ShippingForm } from "@/components/checkout/ShippingForm";
-import { PaymentSelector } from "@/components/checkout/PaymentSelector";
+import {
+  PaymentSelector,
+  type PaymentSelectorHandle,
+} from "@/components/checkout/PaymentSelector";
 import { OrderSummaryCard } from "@/components/checkout/OrderSummaryCard";
 import { useTranslation } from "@/i18n/useTranslation";
 import { useCartStore, getCouponDiscountRate } from "@/store/useCartStore";
@@ -25,7 +28,7 @@ import {
   lookupPostalCode,
   type SupportedCountry,
 } from "@/data/geoData";
-import type { PaymentMethod } from "@/types";
+import type { StripeCurrency } from "@/lib/stripe";
 
 const contactSchema = z.object({
   recipientName: z
@@ -46,8 +49,12 @@ const contactSchema = z.object({
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { locale, currency: stripeCurrency, setCurrency: setStripeCurrency, t } =
-    useTranslation();
+  const {
+    locale,
+    currency: stripeCurrency,
+    setCurrency: setStripeCurrency,
+    t,
+  } = useTranslation();
   const items = useCartStore((s) => s.items);
   const couponCode = useCartStore((s) => s.couponCode);
   const clearCart = useCartStore((s) => s.clearCart);
@@ -91,18 +98,97 @@ export default function CheckoutPage() {
   const [sameAsShipping, setSameAsShipping] = useState(true);
   const [billingCountry, setBillingCountry] = useState<SupportedCountry>("MX");
   const [billingState, setBillingState] = useState(GEO_DATA.MX.states[0].name);
-  const [billingCity, setBillingCity] = useState(
-    GEO_DATA.MX.states[0].cities[0]
-  );
+  const [billingCity, setBillingCity] = useState(GEO_DATA.MX.states[0].cities[0]);
   const [billingZip, setBillingZip] = useState("");
   const [billingStreet, setBillingStreet] = useState("");
   const [taxId, setTaxId] = useState("");
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CARD");
-
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isProcessing, setIsProcessing] = useState(false);
 
+  // ── Stripe Elements state ──────────────────────────────────────────────────
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [clientSecretLoading, setClientSecretLoading] = useState(false);
+  const [clientSecretError, setClientSecretError] = useState<string | null>(null);
+  const [currentPaymentIntentId, setCurrentPaymentIntentId] = useState<string | null>(null);
+  const paymentRef = useRef<PaymentSelectorHandle | null>(null);
+
+  // ── Derived totals ─────────────────────────────────────────────────────────
+  const resolvedItems = items
+    .map((item) => {
+      const product = products.find((p) => p.id === item.productId);
+      if (!product) return null;
+      const variant =
+        product.variants.find((v) => v.id === item.variantId) ??
+        product.variants[0];
+      return { ...item, product, variant };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null);
+
+  const subtotal = resolvedItems.reduce(
+    (sum, i) => sum + i.product.price * i.quantity,
+    0
+  );
+  const discount = Math.round(subtotal * getCouponDiscountRate(couponCode));
+  const afterDiscount = Math.max(0, subtotal - discount);
+  const shipping = afterDiscount === 0 || afterDiscount >= 1200 ? 0 : 85;
+  const total = afterDiscount + shipping;
+
+  // ── Fetch PaymentIntent when cart or currency changes ──────────────────────
+  const fetchPaymentIntent = useCallback(async () => {
+    if (resolvedItems.length === 0) return;
+    setClientSecretLoading(true);
+    setClientSecret(null);
+    setClientSecretError(null);
+    try {
+      const res = await fetch("/api/checkout/payment-intent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: `pi-preview-${Date.now()}`,
+          customerEmail: email.trim() || "guest@nomahome.us",
+          currency: stripeCurrency.toLowerCase(),
+          couponCode: couponCode ?? null,
+          shippingUsd: shipping,
+          items: resolvedItems.map((i) => ({
+            productId: i.product.id,
+            unitAmountUsd: i.product.price,
+            quantity: i.quantity,
+          })),
+        }),
+      });
+      const data = (await res.json()) as {
+        clientSecret?: string;
+        paymentIntentId?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.clientSecret) {
+        throw new Error(data.error ?? "Could not initialise payment");
+      }
+      setClientSecret(data.clientSecret);
+      setCurrentPaymentIntentId(data.paymentIntentId ?? null);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Could not prepare payment.";
+      setClientSecretError(msg);
+      toast.error(msg);
+    } finally {
+      setClientSecretLoading(false);
+    }
+  }, [
+    resolvedItems.length,
+    stripeCurrency,
+    couponCode,
+    shipping,
+    email,
+  ]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Initial load + currency/cart change → regenerate PaymentIntent
+  useEffect(() => {
+    fetchPaymentIntent();
+  }, [fetchPaymentIntent]);
+
+  // ── Geo helpers ────────────────────────────────────────────────────────────
   const handleCountryChange = (next: SupportedCountry) => {
     setCountryCode(next);
     setPhoneCode(next === "US" ? "+1" : "+52");
@@ -116,9 +202,7 @@ export default function CheckoutPage() {
 
   const handleStateChange = (nextState: string) => {
     setStateName(nextState);
-    const found = GEO_DATA[countryCode].states.find(
-      (s) => s.name === nextState
-    );
+    const found = GEO_DATA[countryCode].states.find((s) => s.name === nextState);
     if (found) setCity(found.cities[0]);
   };
 
@@ -155,26 +239,7 @@ export default function CheckoutPage() {
     }
   };
 
-  const resolvedItems = items
-    .map((item) => {
-      const product = products.find((p) => p.id === item.productId);
-      if (!product) return null;
-      const variant =
-        product.variants.find((v) => v.id === item.variantId) ??
-        product.variants[0];
-      return { ...item, product, variant };
-    })
-    .filter((x): x is NonNullable<typeof x> => x !== null);
-
-  const subtotal = resolvedItems.reduce(
-    (sum, i) => sum + i.product.price * i.quantity,
-    0
-  );
-  const discount = Math.round(subtotal * getCouponDiscountRate(couponCode));
-  const afterDiscount = Math.max(0, subtotal - discount);
-  const shipping = afterDiscount === 0 || afterDiscount >= 1200 ? 0 : 85;
-  const total = afterDiscount + shipping;
-
+  // ── Submit handler ─────────────────────────────────────────────────────────
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
@@ -221,8 +286,18 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (!clientSecret || !paymentRef.current) {
+      toast.error(
+        locale === "es"
+          ? "El formulario de pago aún no está listo. Espera un momento."
+          : "Payment form is not ready yet. Please wait."
+      );
+      return;
+    }
+
     setIsProcessing(true);
 
+    // Create order in PENDING state + decrement stock optimistically
     const orderItems = resolvedItems.map((i) => ({
       productId: i.product.id,
       variantId: i.variant?.id ?? "",
@@ -255,82 +330,33 @@ export default function CheckoutPage() {
       total,
       couponCode: couponCode ?? undefined,
       currency: stripeCurrency,
+      stripePaymentIntentId: currentPaymentIntentId ?? undefined,
     });
 
-    if (paymentMethod === "CARD") {
-      try {
-        const res = await fetch("/api/checkout/stripe", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            orderId: order.id,
-            orderNumber: order.orderNumber,
-            customerEmail: email.trim().toLowerCase(),
-            currency: stripeCurrency.toLowerCase(),
-            couponCode: couponCode ?? null,
-            locale,
-            items: resolvedItems.map((i) => ({
-              productId: i.product.id,
-              name: i.product.name[locale],
-              variantName: i.variant?.name[locale],
-              image: i.variant?.image || i.product.images[0],
-              unitAmountUsd: i.product.price,
-              quantity: i.quantity,
-            })),
-            shippingUsd: shipping,
-          }),
-        });
-        const data = (await res.json()) as {
-          url?: string;
-          mock?: boolean;
-          redirectUrl?: string;
-          error?: string;
-        };
-        const targetUrl = data.url || (data.mock ? data.redirectUrl : undefined);
-        if (!res.ok || !targetUrl) {
-          throw new Error(data.error || "Stripe Checkout unavailable");
-        }
+    const returnUrl = `${window.location.origin}/order/${order.id}?payment=approved`;
 
-        for (const item of resolvedItems) {
-          if (!item.variant) continue;
-          updateProduct(item.product.id, {
-            variants: item.product.variants.map((v) =>
-              v.id === item.variant.id
-                ? { ...v, stock: Math.max(0, v.stock - item.quantity) }
-                : v
-            ),
-          });
-        }
-        clearCart();
-        window.location.href = targetUrl;
-        return;
-      } catch (err) {
+    try {
+      const { error } = await paymentRef.current.confirmPayment(returnUrl);
+
+      if (error) {
+        // Payment declined — keep cart intact, let user retry
         setIsProcessing(false);
-        toast.error(
-          err instanceof Error
-            ? err.message
-            : locale === "es"
-            ? "No pudimos iniciar Stripe Checkout."
-            : "Could not start Stripe Checkout."
-        );
+        toast.error(error);
         return;
       }
-    }
 
-    setTimeout(() => {
+      // payment_intent.status === 'succeeded' (no redirect needed)
       for (const item of resolvedItems) {
         if (!item.variant) continue;
         updateProduct(item.product.id, {
           variants: item.product.variants.map((v) =>
-            v.id === item.variant.id
+            v.id === item.variant!.id
               ? { ...v, stock: Math.max(0, v.stock - item.quantity) }
               : v
           ),
         });
       }
-
       clearCart();
-      setIsProcessing(false);
 
       confetti({
         particleCount: 75,
@@ -340,8 +366,17 @@ export default function CheckoutPage() {
       });
 
       toast.success(t.checkout.orderSuccessTitle);
-      router.push(`/order/${order.id}`);
-    }, 600);
+      router.push(`/order/${order.id}?payment=approved`);
+    } catch (err) {
+      setIsProcessing(false);
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : locale === "es"
+          ? "No se pudo completar el pago."
+          : "Could not complete payment."
+      );
+    }
   };
 
   return (
@@ -438,10 +473,15 @@ export default function CheckoutPage() {
                 />
 
                 <PaymentSelector
-                  paymentMethod={paymentMethod}
-                  setPaymentMethod={setPaymentMethod}
+                  clientSecret={clientSecret}
+                  clientSecretLoading={clientSecretLoading}
+                  clientSecretError={clientSecretError}
                   stripeCurrency={stripeCurrency}
-                  setStripeCurrency={setStripeCurrency}
+                  setStripeCurrency={(cur: StripeCurrency) => {
+                    setStripeCurrency(cur);
+                    // fetchPaymentIntent re-runs via useEffect on stripeCurrency change
+                  }}
+                  controlRef={paymentRef}
                 />
               </div>
 
@@ -454,6 +494,8 @@ export default function CheckoutPage() {
                   total={total}
                   couponCode={couponCode}
                   isProcessing={isProcessing}
+                  clientSecretReady={!clientSecretLoading && !!clientSecret}
+                  currency={stripeCurrency}
                 />
               </div>
             </form>

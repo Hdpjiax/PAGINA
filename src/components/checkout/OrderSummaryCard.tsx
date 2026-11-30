@@ -25,6 +25,9 @@ interface OrderSummaryCardProps {
   total: number;
   couponCode: string | null;
   isProcessing: boolean;
+  clientSecretReady?: boolean;
+  /** Override the display currency (USD | MXN). Falls back to locale store value. */
+  currency?: "USD" | "MXN";
 }
 
 export function OrderSummaryCard({
@@ -35,8 +38,12 @@ export function OrderSummaryCard({
   total,
   couponCode,
   isProcessing,
+  clientSecretReady = true,
+  currency: currencyProp,
 }: OrderSummaryCardProps) {
-  const { locale, currency, t, localize } = useTranslation();
+  const { locale, currency: localeCurrency, t, localize } = useTranslation();
+  // Use explicit prop when provided (checkout switches USD⇔MXN independently)
+  const currency = currencyProp ?? localeCurrency;
 
   return (
     <div className="sticky top-28 rounded-3xl border border-[#E7E2DA] bg-white p-6 sm:p-8 shadow-sm">
@@ -111,13 +118,18 @@ export function OrderSummaryCard({
         variant="terracotta"
         size="lg"
         isLoading={isProcessing}
+        disabled={!clientSecretReady || isProcessing}
         className="mt-6 w-full"
       >
         <Lock className="h-4 w-4" />
         {isProcessing
           ? locale === "es"
-            ? "Redirigiendo a Stripe..."
-            : "Redirecting to Stripe..."
+            ? "Procesando pago..."
+            : "Processing payment..."
+          : !clientSecretReady
+          ? locale === "es"
+            ? "Preparando pago..."
+            : "Preparing payment..."
           : t.checkout.placeOrder}
       </Button>
 

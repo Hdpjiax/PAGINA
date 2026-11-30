@@ -1,35 +1,141 @@
 "use client";
 
-import React from "react";
+import React, { useCallback, useEffect, useRef } from "react";
+import { loadStripe } from "@stripe/stripe-js";
+import {
+  Elements,
+  PaymentElement,
+  useElements,
+  useStripe,
+} from "@stripe/react-stripe-js";
 import { motion } from "framer-motion";
-import { CreditCard, Lock, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
+import { AlertCircle, Lock, ShieldCheck } from "lucide-react";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/utils";
-import type { PaymentMethod } from "@/types";
 import type { StripeCurrency } from "@/lib/stripe";
 
+// ─── Stripe singleton (browser only) ────────────────────────────────────────
+const stripePromise = loadStripe(
+  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""
+);
+
+// ─── Editorial warm palette for Stripe Elements ──────────────────────────────
+const STRIPE_APPEARANCE = {
+  theme: "stripe" as const,
+  variables: {
+    colorPrimary: "#B87A56",
+    colorBackground: "#FAF8F5",
+    colorText: "#1C1917",
+    colorDanger: "#e11d48",
+    fontFamily: '"Libre Baskerville", Georgia, serif',
+    borderRadius: "12px",
+    spacingUnit: "4px",
+  },
+  rules: {
+    ".Input": { border: "1px solid #E7E2DA", boxShadow: "none" },
+    ".Input:focus": {
+      border: "1px solid #B87A56",
+      boxShadow: "0 0 0 3px rgba(184,122,86,0.15)",
+    },
+    ".Label": {
+      color: "#78716C",
+      fontSize: "11px",
+      fontWeight: "600",
+      letterSpacing: "0.12em",
+      textTransform: "uppercase",
+    },
+    ".Tab": { border: "1px solid #E7E2DA" },
+    ".Tab:hover": { border: "1px solid #B87A56" },
+    ".Tab--selected": {
+      border: "1px solid #1C1917",
+      backgroundColor: "#1C1917",
+      color: "#FAF8F5",
+    },
+  },
+};
+
+// ─── Inner form — MUST live inside <Elements> ────────────────────────────────
+interface PaymentFormProps {
+  onReady: (
+    stripe: ReturnType<typeof useStripe>,
+    elements: ReturnType<typeof useElements>
+  ) => void;
+}
+
+function PaymentForm({ onReady }: PaymentFormProps) {
+  const stripe = useStripe();
+  const elements = useElements();
+
+  useEffect(() => {
+    if (stripe && elements) onReady(stripe, elements);
+  }, [stripe, elements, onReady]);
+
+  return <PaymentElement className="mt-4" options={{ layout: "tabs" }} />;
+}
+
+// ─── Public handle exposed to checkout page ───────────────────────────────────
+export interface PaymentSelectorHandle {
+  confirmPayment: (returnUrl: string) => Promise<{ error?: string }>;
+}
+
 interface PaymentSelectorProps {
-  paymentMethod: PaymentMethod;
-  setPaymentMethod: (m: PaymentMethod) => void;
+  clientSecret: string | null;
+  clientSecretLoading: boolean;
+  /** Error message from the payment-intent API, if any */
+  clientSecretError?: string | null;
   stripeCurrency: StripeCurrency;
   setStripeCurrency: (c: StripeCurrency) => void;
+  controlRef: React.MutableRefObject<PaymentSelectorHandle | null>;
 }
 
 export function PaymentSelector({
+  clientSecret,
+  clientSecretLoading,
+  clientSecretError,
   stripeCurrency,
   setStripeCurrency,
+  controlRef,
 }: PaymentSelectorProps) {
-  const { locale, t } = useTranslation();
+  const { locale } = useTranslation();
+  const stripeRef = useRef<ReturnType<typeof useStripe>>(null);
+  const elementsRef = useRef<ReturnType<typeof useElements>>(null);
+
+  const handleReady = useCallback(
+    (
+      s: ReturnType<typeof useStripe>,
+      e: ReturnType<typeof useElements>
+    ) => {
+      stripeRef.current = s;
+      elementsRef.current = e;
+
+      controlRef.current = {
+        confirmPayment: async (returnUrl: string) => {
+          if (!s || !e) return { error: "Stripe not initialised" };
+          const result = await s.confirmPayment({
+            elements: e,
+            confirmParams: { return_url: returnUrl },
+            redirect: "if_required",
+          });
+          if (result.error)
+            return { error: result.error.message ?? "Payment failed" };
+          return {};
+        },
+      };
+    },
+    [controlRef]
+  );
 
   return (
     <div className="rounded-3xl border border-[#E7E2DA] bg-white p-6 sm:p-8 shadow-sm">
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-serif text-xl font-medium text-[#1C1917]">
-          2. {t.checkout.paymentTitle}
+          2.{" "}
+          {locale === "es" ? "Método de Pago" : "Payment Method"}
         </h2>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-800">
           <ShieldCheck className="h-3.5 w-3.5" />
-          Stripe Secure Checkout
+          Stripe Secure · On-Page
         </span>
       </div>
 
@@ -38,12 +144,11 @@ export function PaymentSelector({
         animate={{ opacity: 1, y: 0 }}
         className="mt-5 rounded-2xl border border-[#E7E2DA] bg-[#FAF8F5] p-5 space-y-5"
       >
+        {/* ── USD / MXN toggle ── */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[#C67D53]">
-              {locale === "es"
-                ? "Moneda de cobro"
-                : "Checkout Currency"}
+              {locale === "es" ? "Moneda de cobro" : "Checkout Currency"}
             </p>
             <p className="text-[11px] text-[#78716C] mt-0.5 tabular-nums">
               {locale === "es"
@@ -70,32 +175,65 @@ export function PaymentSelector({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-xs">
-          <div className="flex items-center gap-2.5 rounded-xl border border-[#E7E2DA] bg-white px-3.5 py-2.5 text-[#1C1917]">
-            <CreditCard className="h-4 w-4 text-[#C67D53] shrink-0" />
-            <span className="font-medium">
-              {locale === "es" ? "Tarjetas Crédito/Débito" : "Credit / Debit Cards"}
-            </span>
-          </div>
-          <div className="flex items-center gap-2.5 rounded-xl border border-[#E7E2DA] bg-white px-3.5 py-2.5 text-[#1C1917]">
-            <Smartphone className="h-4 w-4 text-[#C67D53] shrink-0" />
-            <span className="font-medium">Apple Pay / Google Pay</span>
-          </div>
-          <div className="flex items-center gap-2.5 rounded-xl border border-[#E7E2DA] bg-white px-3.5 py-2.5 text-[#1C1917]">
-            <Sparkles className="h-4 w-4 text-[#C67D53] shrink-0" />
-            <span className="font-medium">
-              {locale === "es" ? "Pagos a plazos (BNPL)" : "Klarna / Affirm"}
-            </span>
-          </div>
+        {/* ── Stripe PaymentElement area ── */}
+        <div className="min-h-[180px]">
+          {/* Loading state */}
+          {clientSecretLoading && (
+            <div className="flex flex-col items-center justify-center gap-3 py-10">
+              <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#E7E2DA] border-t-[#C67D53]" />
+              <p className="text-xs text-[#78716C]">
+                {locale === "es"
+                  ? "Cargando pasarela segura de Stripe..."
+                  : "Loading Stripe secure gateway..."}
+              </p>
+            </div>
+          )}
+
+          {/* Error state — show exact error, never fall back to redirect text */}
+          {!clientSecretLoading && (clientSecretError || (!clientSecret && !clientSecretLoading)) && clientSecretError && (
+            <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <p className="leading-relaxed">
+                <span className="font-semibold block mb-0.5">
+                  {locale === "es"
+                    ? "Error al preparar el pago:"
+                    : "Payment initialisation error:"}
+                </span>
+                {clientSecretError}
+              </p>
+            </div>
+          )}
+
+          {/* No-key guard */}
+          {!clientSecretLoading && !clientSecretError && !clientSecret && (
+            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-700">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <p>
+                {locale === "es"
+                  ? "No se pudo preparar el formulario de pago. Verifica tu conexión e intenta de nuevo."
+                  : "Could not load the payment form. Check your connection and try again."}
+              </p>
+            </div>
+          )}
+
+          {/* ✅ Mounted PaymentElement */}
+          {!clientSecretLoading && clientSecret && (
+            <Elements
+              stripe={stripePromise}
+              options={{ clientSecret, appearance: STRIPE_APPEARANCE }}
+            >
+              <PaymentForm onReady={handleReady} />
+            </Elements>
+          )}
         </div>
 
-        <div className="flex items-start gap-3 rounded-xl border border-[#E7E2DA] bg-white p-4 text-xs text-[#78716C]">
-          <Lock className="h-4 w-4 shrink-0 text-emerald-700 mt-0.5" />
-          <p className="leading-relaxed">
+        {/* Footer badge */}
+        <div className="flex items-start gap-2 text-[11px] text-[#78716C]">
+          <Lock className="h-3.5 w-3.5 shrink-0 text-emerald-700 mt-0.5" />
+          <p>
             {locale === "es"
-              ? "Pasarela cifrada SSL 256-bit. Al confirmar serás redirigido de forma segura a Stripe Checkout para completar tu pago en "
-              : "256-bit SSL encrypted gateway. Upon confirming you will be securely redirected to Stripe Checkout to pay in "}
-            <strong className="text-[#1C1917]">{stripeCurrency}</strong>.
+              ? "Pago directo en nomahome.us · Cifrado SSL 256-bit · PCI DSS compliant"
+              : "On-page checkout at nomahome.us · 256-bit SSL · PCI DSS compliant"}
           </p>
         </div>
       </motion.div>

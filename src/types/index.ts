@@ -122,6 +122,7 @@ export interface Order {
   couponCode?: string;
   currency?: "USD" | "MXN";
   stripeSessionId?: string;
+  stripePaymentIntentId?: string;
   status: OrderStatus;
   createdAt: string;
 }
