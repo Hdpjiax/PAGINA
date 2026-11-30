@@ -2,9 +2,9 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   motion,
-  AnimatePresence,
   useScroll,
   useTransform,
 } from "framer-motion";
@@ -30,7 +30,6 @@ import { Button } from "@/components/ui/Button";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useTranslation } from "@/i18n/useTranslation";
 import { useCatalogStore } from "@/store/useCatalogStore";
-import { useUIStore } from "@/store/useUIStore";
 
 const HERO_VIDEO_URL =
   "https://videos.pexels.com/video-files/7578552/7578552-uhd_2560_1440_30fps.mp4";
@@ -38,16 +37,15 @@ const HERO_POSTER_URL =
   "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=2000&q=85";
 
 export default function HomePage() {
-  const { locale, t } = useTranslation();
+  const { locale, t, localize } = useTranslation();
   const products = useCatalogStore((s) => s.products);
-  const activeCategory = useUIStore((s) => s.activeCategory);
+  const categories = useCatalogStore((s) => s.categories);
 
   const mounted = useHydrated();
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
   const [videoPlaying, setVideoPlaying] = useState(true);
-  const [showAllProducts, setShowAllProducts] = useState(false);
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -56,16 +54,32 @@ export default function HomePage() {
   const heroTextY = useTransform(scrollYProgress, [0, 1], [0, 70]);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.25]);
 
-  const filteredProducts = useMemo(() => {
+  const featuredProducts = useMemo(() => {
     const active = products.filter((p) => p.active);
-    if (activeCategory === "all") return active;
-    return active.filter((p) => p.category === activeCategory);
-  }, [products, activeCategory]);
+    const featured = active.filter((p) => p.isFeatured);
+    return (featured.length >= 4 ? featured : active).slice(0, 8);
+  }, [products]);
 
-  const displayedProducts = useMemo(() => {
-    if (activeCategory !== "all" || showAllProducts) return filteredProducts;
-    return filteredProducts.slice(0, 8);
-  }, [filteredProducts, activeCategory, showAllProducts]);
+  const categoryShowcase = useMemo(() => {
+    return [...categories]
+      .filter((c) => c.visible && c.slug !== "all")
+      .sort((a, b) => a.order - b.order)
+      .map((cat) => {
+        const firstProd = products.find(
+          (p) => p.active && p.category === cat.slug
+        );
+        const count = products.filter(
+          (p) => p.active && p.category === cat.slug
+        ).length;
+        return {
+          ...cat,
+          image:
+            firstProd?.images[0] ??
+            "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=800&q=80",
+          count,
+        };
+      });
+  }, [categories, products]);
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -226,15 +240,17 @@ export default function HomePage() {
               <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#78716C]">
                 {t.store.showing}{" "}
                 <span className="font-semibold text-[#1C1917]">
-                  {mounted ? filteredProducts.length : 24}
+                  {mounted ? featuredProducts.length : 8}
                 </span>{" "}
                 {t.store.pieces}
               </p>
               <Link
-                href={`/collections/${activeCategory}`}
+                href="/collections/all"
                 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C67D53] hover:underline"
               >
-                {locale === "es" ? "Filtrar colección →" : "Filter collection →"}
+                {locale === "es"
+                  ? `Ver catálogo completo (${mounted ? products.filter((p) => p.active).length : 24}) →`
+                  : `View full catalog (${mounted ? products.filter((p) => p.active).length : 24}) →`}
               </Link>
             </div>
           </div>
@@ -242,36 +258,54 @@ export default function HomePage() {
           <CategoryTabs />
         </motion.div>
 
-        {/* Product Grid: 2 columns on mobile to cut scroll depth in half */}
-        <motion.div
-          layout
-          id="new-arrivals"
-          className="mt-6 sm:mt-10 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4"
-        >
-          <AnimatePresence mode="popLayout">
-            {displayedProducts.map((product, index) => (
-              <ProductCard key={product.id} product={product} index={index} />
-            ))}
-          </AnimatePresence>
-        </motion.div>
-
-        {activeCategory === "all" && filteredProducts.length > 8 && (
-          <div className="mt-10 flex justify-center">
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => setShowAllProducts((v) => !v)}
+        {/* Independent Category Showcase Cards */}
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+          {categoryShowcase.map((cat) => (
+            <Link
+              key={cat.id}
+              href={`/collections/${cat.slug}`}
+              className="group relative aspect-[3/4] overflow-hidden rounded-2xl border border-[#E7E2DA] bg-[#1C1917]"
             >
-              {showAllProducts
-                ? locale === "es"
-                  ? "Mostrar menos"
-                  : "Show less"
-                : locale === "es"
-                  ? `Ver todas las piezas (${filteredProducts.length})`
-                  : `View all pieces (${filteredProducts.length})`}
+              <Image
+                src={cat.image}
+                alt={localize(cat.name)}
+                fill
+                sizes="(max-width: 640px) 50vw, 15vw"
+                className="object-cover opacity-80 transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1C1917]/85 via-transparent to-transparent" />
+              <div className="absolute inset-x-3 bottom-3 text-[#FAF8F5]">
+                <p className="font-serif text-sm font-medium leading-tight">
+                  {localize(cat.name)}
+                </p>
+                <p className="text-[10px] text-[#E7E2DA]/80">
+                  {cat.count} {t.store.pieces}
+                </p>
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        {/* Curated Featured Pieces Grid */}
+        <div
+          id="new-arrivals"
+          className="mt-10 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4"
+        >
+          {featuredProducts.map((product, index) => (
+            <ProductCard key={product.id} product={product} index={index} />
+          ))}
+        </div>
+
+        <div className="mt-10 flex justify-center">
+          <Link href="/collections/all">
+            <Button variant="outline" size="lg">
+              {locale === "es"
+                ? `Explorar todas las piezas (${mounted ? products.filter((p) => p.active).length : 24})`
+                : `Explore all pieces (${mounted ? products.filter((p) => p.active).length : 24})`}
+              <ArrowRight className="h-4 w-4" />
             </Button>
-          </div>
-        )}
+          </Link>
+        </div>
       </section>
 
       {/* Shop the Room Interactive Scene */}

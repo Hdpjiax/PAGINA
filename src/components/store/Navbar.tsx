@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
@@ -30,7 +30,6 @@ interface NavbarProps {
 
 export function Navbar({ overHero = true }: NavbarProps) {
   const { locale, setLocale, t, localize } = useTranslation();
-  const router = useRouter();
   const pathname = usePathname();
   const items = useCartStore((s) => s.items);
   const {
@@ -39,8 +38,6 @@ export function Navbar({ overHero = true }: NavbarProps) {
     closeSearch,
     openCart,
     openAuth,
-    activeCategory,
-    setActiveCategory,
   } = useUIStore();
   const categories = useCatalogStore((s) => s.categories);
   const accounts = useAuthStore((s) => s.accounts);
@@ -56,15 +53,6 @@ export function Navbar({ overHero = true }: NavbarProps) {
         .sort((a, b) => a.order - b.order),
     [categories]
   );
-
-  const handleNavCategoryClick = (slug: typeof activeCategory) => {
-    setActiveCategory(slug);
-    if (pathname !== "/") {
-      router.push("/#collections");
-    } else {
-      document.getElementById("collections")?.scrollIntoView({ behavior: "smooth" });
-    }
-  };
 
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -318,12 +306,14 @@ export function Navbar({ overHero = true }: NavbarProps) {
         >
           <div className="mx-auto flex min-w-max max-w-7xl items-center justify-start lg:justify-center gap-1.5 px-4 sm:px-6 py-1.5 sm:py-2">
             {visibleCategories.map((cat) => {
-              const isActive = activeCategory === cat.slug;
+              const targetHref = `/collections/${cat.slug}`;
+              const isActive =
+                pathname === targetHref ||
+                (cat.slug === "all" && pathname === "/");
               return (
-                <button
+                <Link
                   key={cat.id}
-                  type="button"
-                  onClick={() => handleNavCategoryClick(cat.slug)}
+                  href={targetHref}
                   className={cn(
                     "relative z-10 rounded-full px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer whitespace-nowrap",
                     isActive
@@ -346,7 +336,7 @@ export function Navbar({ overHero = true }: NavbarProps) {
                     />
                   )}
                   {localize(cat.name)}
-                </button>
+                </Link>
               );
             })}
           </div>
