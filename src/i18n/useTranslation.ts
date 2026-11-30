@@ -6,7 +6,9 @@ import type { LocalizedText } from "@/types";
 
 export function useTranslation() {
   const locale = useLocaleStore((s) => s.locale);
+  const currency = useLocaleStore((s) => s.currency);
   const setLocale = useLocaleStore((s) => s.setLocale);
+  const setCurrency = useLocaleStore((s) => s.setCurrency);
   const toggleLocale = useLocaleStore((s) => s.toggleLocale);
 
   const t = dictionaries[locale];
@@ -15,7 +17,9 @@ export function useTranslation() {
 
   return {
     locale,
+    currency,
     setLocale,
+    setCurrency,
     toggleLocale,
     t,
     localize,

@@ -59,6 +59,12 @@ function OrderReceiptContent() {
     [orders, id]
   );
   const orderCurrency = order?.currency ?? "USD";
+  const isStripeConfirmed = Boolean(
+    order &&
+      ((paymentApproved && stripeSessionId) ||
+        order.stripeSessionId ||
+        (order.status !== "PENDING" && order.status !== "CANCELLED"))
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
@@ -112,7 +118,7 @@ function OrderReceiptContent() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {(paymentApproved || stripeSessionId) && (
+                  {isStripeConfirmed && (
                     <Badge variant="success">
                       {locale === "es"
                         ? "Pago Confirmado · Stripe"
@@ -215,17 +221,19 @@ function OrderReceiptContent() {
                   </p>
                 </div>
 
-                <div className="space-y-2 text-xs self-end">
+                <div className="space-y-2 text-xs self-end tabular-nums">
                   <div className="flex justify-between text-[#78716C]">
                     <span>{t.cart.subtotal}</span>
                     <span className="font-medium text-[#1C1917]">
-                      {formatPrice(order.subtotal, locale)}
+                      {formatPrice(order.subtotal, locale, orderCurrency)}
                     </span>
                   </div>
                   {order.discount > 0 && (
                     <div className="flex justify-between text-[#C67D53]">
                       <span>{t.cart.discount}</span>
-                      <span>-{formatPrice(order.discount, locale)}</span>
+                      <span>
+                        -{formatPrice(order.discount, locale, orderCurrency)}
+                      </span>
                     </div>
                   )}
                   <div className="flex justify-between text-[#78716C]">
@@ -233,12 +241,14 @@ function OrderReceiptContent() {
                     <span>
                       {order.shipping === 0
                         ? t.cart.free
-                        : formatPrice(order.shipping, locale)}
+                        : formatPrice(order.shipping, locale, orderCurrency)}
                     </span>
                   </div>
                   <div className="flex justify-between border-t border-[#E7E2DA] pt-3 text-lg font-semibold text-[#1C1917]">
                     <span>{t.cart.total}</span>
-                    <span>{formatPrice(order.total, locale)}</span>
+                    <span>
+                      {formatPrice(order.total, locale, orderCurrency)}
+                    </span>
                   </div>
                 </div>
               </div>

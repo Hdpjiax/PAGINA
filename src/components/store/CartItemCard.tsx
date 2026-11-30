@@ -12,6 +12,7 @@ interface CartItemCardProps {
   variant?: ProductVariant;
   quantity: number;
   locale: Locale;
+  currency: "USD" | "MXN";
   localize: (text: LocalizedText) => string;
   removeLabel: string;
   onCloseCart: () => void;
@@ -25,6 +26,7 @@ export const CartItemCard = React.memo(function CartItemCard({
   variant,
   quantity,
   locale,
+  currency,
   localize,
   removeLabel,
   onCloseCart,
@@ -101,8 +103,8 @@ export const CartItemCard = React.memo(function CartItemCard({
             </button>
           </div>
 
-          <span className="text-sm font-semibold text-[#1C1917]">
-            {formatPrice(product.price * quantity, locale)}
+          <span className="text-sm font-semibold text-[#1C1917] tabular-nums">
+            {formatPrice(product.price * quantity, locale, currency)}
           </span>
         </div>
       </div>

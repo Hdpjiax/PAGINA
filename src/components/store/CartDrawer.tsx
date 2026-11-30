@@ -24,7 +24,7 @@ import { formatPrice } from "@/lib/utils";
 const FREE_SHIPPING_THRESHOLD = 1200;
 
 export function CartDrawer() {
-  const { locale, t, localize } = useTranslation();
+  const { locale, currency, t, localize } = useTranslation();
   const isCartOpen = useUIStore((s) => s.isCartOpen);
   const closeCart = useUIStore((s) => s.closeCart);
 
@@ -153,7 +153,7 @@ export function CartDrawer() {
                     <span>
                       {locale === "es" ? "Te faltan " : "Add "}
                       <strong className="text-[#C67D53]">
-                        {formatPrice(remainingForFreeShipping, locale)}
+                        {formatPrice(remainingForFreeShipping, locale, currency)}
                       </strong>
                       {locale === "es"
                         ? " para envío gratuito"
@@ -204,6 +204,7 @@ export function CartDrawer() {
                         variant={item.variant}
                         quantity={item.quantity}
                         locale={locale}
+                        currency={currency}
                         localize={localize}
                         removeLabel={t.cart.remove}
                         onCloseCart={closeCart}
@@ -269,7 +270,7 @@ export function CartDrawer() {
                                   {localize(rec.name)}
                                 </p>
                                 <p className="text-[11px] font-semibold text-[#C67D53]">
-                                  {formatPrice(rec.price, locale)}
+                                  {formatPrice(rec.price, locale, currency)}
                                 </p>
                               </div>
                               <button
@@ -345,17 +346,17 @@ export function CartDrawer() {
                   </form>
                 )}
 
-                <div className="space-y-1.5 text-xs">
+                <div className="space-y-1.5 text-xs tabular-nums">
                   <div className="flex justify-between text-[#78716C]">
                     <span>{t.cart.subtotal}</span>
                     <span className="font-medium text-[#1C1917]">
-                      {formatPrice(subtotal, locale)}
+                      {formatPrice(subtotal, locale, currency)}
                     </span>
                   </div>
                   {discount > 0 && (
                     <div className="flex justify-between text-[#C67D53]">
                       <span>{t.cart.discount}</span>
-                      <span>-{formatPrice(discount, locale)}</span>
+                      <span>-{formatPrice(discount, locale, currency)}</span>
                     </div>
                   )}
                   <div className="flex justify-between text-[#78716C]">
@@ -363,12 +364,12 @@ export function CartDrawer() {
                     <span className="font-medium text-[#1C1917]">
                       {shipping === 0
                         ? t.cart.free
-                        : formatPrice(shipping, locale)}
+                        : formatPrice(shipping, locale, currency)}
                     </span>
                   </div>
                   <div className="flex justify-between border-t border-[#E7E2DA] pt-2 text-base font-semibold text-[#1C1917]">
                     <span>{t.cart.total}</span>
-                    <span>{formatPrice(total, locale)}</span>
+                    <span>{formatPrice(total, locale, currency)}</span>
                   </div>
                 </div>
 

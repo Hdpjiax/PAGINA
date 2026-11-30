@@ -36,7 +36,7 @@ export function OrderSummaryCard({
   couponCode,
   isProcessing,
 }: OrderSummaryCardProps) {
-  const { locale, t, localize } = useTranslation();
+  const { locale, currency, t, localize } = useTranslation();
 
   return (
     <div className="sticky top-28 rounded-3xl border border-[#E7E2DA] bg-white p-6 sm:p-8 shadow-sm">
@@ -71,19 +71,19 @@ export function OrderSummaryCard({
                   {item.quantity}
                 </p>
               </div>
-              <span className="text-sm font-semibold text-[#1C1917]">
-                {formatPrice(item.product.price * item.quantity, locale)}
+              <span className="text-sm font-semibold text-[#1C1917] tabular-nums">
+                {formatPrice(item.product.price * item.quantity, locale, currency)}
               </span>
             </div>
           );
         })}
       </div>
 
-      <div className="mt-6 space-y-2 border-t border-[#E7E2DA] pt-4 text-xs">
+      <div className="mt-6 space-y-2 border-t border-[#E7E2DA] pt-4 text-xs tabular-nums">
         <div className="flex justify-between text-[#78716C]">
           <span>{t.cart.subtotal}</span>
           <span className="font-medium text-[#1C1917]">
-            {formatPrice(subtotal, locale)}
+            {formatPrice(subtotal, locale, currency)}
           </span>
         </div>
         {discount > 0 && (
@@ -91,18 +91,18 @@ export function OrderSummaryCard({
             <span>
               {t.cart.discount} ({couponCode})
             </span>
-            <span>-{formatPrice(discount, locale)}</span>
+            <span>-{formatPrice(discount, locale, currency)}</span>
           </div>
         )}
         <div className="flex justify-between text-[#78716C]">
           <span>{t.cart.shipping}</span>
           <span className="font-medium text-[#1C1917]">
-            {shipping === 0 ? t.cart.free : formatPrice(shipping, locale)}
+            {shipping === 0 ? t.cart.free : formatPrice(shipping, locale, currency)}
           </span>
         </div>
-        <div className="flex justify-between border-t border-[#E7E2DA] pt-3 text-lg font-semibold text-[#1C1917]">
+        <div className="flex justify-between border-t border-[#E7E2DA] pt-3 text-lg font-semibold text-[#1C1917] tabular-nums">
           <span>{t.cart.total}</span>
-          <span>{formatPrice(total, locale)}</span>
+          <span>{formatPrice(total, locale, currency)}</span>
         </div>
       </div>
 
@@ -116,8 +116,8 @@ export function OrderSummaryCard({
         <Lock className="h-4 w-4" />
         {isProcessing
           ? locale === "es"
-            ? "Autorizando pago..."
-            : "Authorizing payment..."
+            ? "Redirigiendo a Stripe..."
+            : "Redirecting to Stripe..."
           : t.checkout.placeOrder}
       </Button>
 

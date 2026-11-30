@@ -49,19 +49,12 @@ export async function POST(req: Request) {
     } = parsed.data;
 
     const secretKey = process.env.STRIPE_SECRET_KEY;
-    if (!secretKey || secretKey.includes("your_stripe")) {
-      return NextResponse.json({
-        mock: true,
-        redirectUrl: `/order/${orderId}?payment=approved`,
-      });
-    }
-
     const stripe = getStripeClient();
-    if (!stripe) {
-      return NextResponse.json({
-        mock: true,
-        redirectUrl: `/order/${orderId}?payment=approved`,
-      });
+    if (!secretKey || !stripe) {
+      return NextResponse.json(
+        { error: "STRIPE_SECRET_KEY is not configured on the server." },
+        { status: 500 }
+      );
     }
 
     const upperCurrency = currency.toUpperCase() as StripeCurrency;
@@ -154,6 +147,13 @@ export async function POST(req: Request) {
       success_url: `${origin}/order/${orderId}?payment=approved&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/checkout?payment=cancelled`,
     });
+
+    if (!session.url) {
+      return NextResponse.json(
+        { error: "Stripe did not return a Checkout URL." },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({
       url: session.url,

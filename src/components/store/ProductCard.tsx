@@ -22,7 +22,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
-  const { locale, t, localize } = useTranslation();
+  const { locale, currency, t, localize } = useTranslation();
   const mounted = useHydrated();
   const openQuickView = useUIStore((s) => s.openQuickView);
   const toggleWishlist = useWishlistStore((s) => s.toggleWishlist);
@@ -179,13 +179,13 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           >
             {localize(product.name)}
           </Link>
-          <div className="flex shrink-0 items-baseline gap-1.5 text-xs sm:text-sm">
+          <div className="flex shrink-0 items-baseline gap-1.5 text-xs sm:text-sm tabular-nums">
             <span className="font-semibold text-[#1C1917]">
-              {formatPrice(product.price, locale)}
+              {formatPrice(product.price, locale, currency)}
             </span>
             {product.compareAtPrice && (
               <span className="text-[11px] text-[#78716C] line-through">
-                {formatPrice(product.compareAtPrice, locale)}
+                {formatPrice(product.compareAtPrice, locale, currency)}
               </span>
             )}
           </div>

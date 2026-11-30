@@ -26,7 +26,6 @@ import {
   type SupportedCountry,
 } from "@/data/geoData";
 import type { PaymentMethod } from "@/types";
-import type { StripeCurrency } from "@/lib/stripe";
 
 const contactSchema = z.object({
   recipientName: z
@@ -47,7 +46,8 @@ const contactSchema = z.object({
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { locale, t } = useTranslation();
+  const { locale, currency: stripeCurrency, setCurrency: setStripeCurrency, t } =
+    useTranslation();
   const items = useCartStore((s) => s.items);
   const couponCode = useCartStore((s) => s.couponCode);
   const clearCart = useCartStore((s) => s.clearCart);
@@ -99,9 +99,6 @@ export default function CheckoutPage() {
   const [taxId, setTaxId] = useState("");
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CARD");
-  const [stripeCurrency, setStripeCurrency] = useState<StripeCurrency>(
-    defaultAddr?.country === "United States" ? "USD" : "MXN"
-  );
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isProcessing, setIsProcessing] = useState(false);
