@@ -5,6 +5,7 @@ import { persist } from "zustand/middleware";
 import type { Category, Product } from "@/types";
 import { INITIAL_PRODUCTS } from "@/data/products";
 import { INITIAL_CATEGORIES } from "@/data/categories";
+import { repository } from "@/lib/repository";
 
 interface CatalogState {
   products: Product[];
@@ -24,18 +25,25 @@ export const useCatalogStore = create<CatalogState>()(
     (set) => ({
       products: INITIAL_PRODUCTS,
       categories: INITIAL_CATEGORIES,
-      addProduct: (product) =>
-        set((state) => ({ products: [product, ...state.products] })),
+      addProduct: (product) => {
+        void repository.upsertProduct(product);
+        set((state) => ({ products: [product, ...state.products] }));
+      },
       updateProduct: (id, updates) =>
-        set((state) => ({
-          products: state.products.map((p) =>
+        set((state) => {
+          const updated = state.products.map((p) =>
             p.id === id ? { ...p, ...updates } : p
-          ),
-        })),
-      deleteProduct: (id) =>
+          );
+          const target = updated.find((p) => p.id === id);
+          if (target) void repository.upsertProduct(target);
+          return { products: updated };
+        }),
+      deleteProduct: (id) => {
+        void repository.deleteProduct(id);
         set((state) => ({
           products: state.products.filter((p) => p.id !== id),
-        })),
+        }));
+      },
       toggleProductActive: (id) =>
         set((state) => ({
           products: state.products.map((p) =>

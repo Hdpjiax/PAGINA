@@ -122,8 +122,8 @@ export function Navbar({ overHero = true }: NavbarProps) {
 
   const navLinks = [
     { href: "/#collections", label: t.nav.collections },
+    { href: "/lookbook", label: "Lookbook" },
     { href: "/#shop-the-room", label: t.nav.shopTheRoom },
-    { href: "/#new-arrivals", label: t.nav.newArrivals },
     ...(mounted && currentUser?.role === "ADMIN"
       ? [{ href: "/admin", label: t.nav.admin }]
       : []),

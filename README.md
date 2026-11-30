@@ -68,3 +68,24 @@ Authentication uses **Email + Password only** with immediate sign-in (no email v
 - `HOGAR10` — 10% off storewide
 - `ATELIER15` — 15% off Autumn/Winter collection
 *(Additional codes, announcement bars, and campaign banners can be created live in **Admin Studio → Promociones**).*
+
+---
+
+## Deployment Guide (Vercel + Supabase)
+
+1. **Supabase Setup (Optional — runs offline-first with `localStorage` by default):**
+   - Create a new Supabase project and execute [`supabase/schema.sql`](supabase/schema.sql) in the SQL Editor.
+   - In **Authentication → Providers → Email**, disable *"Confirm email"* to preserve instant zero-email sign-in.
+2. **Environment Variables on Vercel:**
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+   NEXT_PUBLIC_SITE_URL=https://your-domain.vercel.app
+   ```
+3. **Run Tests & Deploy:**
+   ```bash
+   npm test
+   npm run lint
+   npm run build
+   ```
+   Connect the GitHub repository to Vercel (`main` branch) for automatic production deployments.

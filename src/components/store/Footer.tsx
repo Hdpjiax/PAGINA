@@ -145,6 +145,11 @@ export function Footer() {
               </h4>
               <ul className="mt-4 space-y-2.5 text-sm text-[#E7E2DA]/85">
                 <li>
+                  <Link href="/lookbook" className="hover:text-[#C67D53] transition-colors">
+                    Lookbook
+                  </Link>
+                </li>
+                <li>
                   <Link href="/about" className="hover:text-[#C67D53] transition-colors">
                     {t.footer.about}
                   </Link>

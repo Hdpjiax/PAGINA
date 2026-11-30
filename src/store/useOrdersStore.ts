@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Order, OrderStatus } from "@/types";
+import { repository } from "@/lib/repository";
 
 interface OrdersState {
   orders: Order[];
@@ -121,14 +122,17 @@ export const useOrdersStore = create<OrdersState>()(
           createdAt: new Date().toISOString(),
         };
         set((state) => ({ orders: [newOrder, ...state.orders] }));
+        void repository.createOrder(newOrder);
         return newOrder;
       },
-      updateOrderStatus: (orderId, status) =>
+      updateOrderStatus: (orderId, status) => {
+        void repository.updateOrderStatus(orderId, status);
         set((state) => ({
           orders: state.orders.map((o) =>
             o.id === orderId ? { ...o, status } : o
           ),
-        })),
+        }));
+      },
     }),
     {
       name: "atelier-orders",

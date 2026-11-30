@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Address, User, UserRole } from "@/types";
+import { repository } from "@/lib/repository";
 
 export interface StoredAccount extends User {
   password: string;
@@ -128,6 +129,7 @@ export const useAuthStore = create<AuthState>()(
           accounts: [newAccount, ...state.accounts],
           currentUserId: newAccount.id, // Instant sign-in, zero email verification
         }));
+        void repository.upsertProfile(newAccount);
         return { ok: true };
       },
 
@@ -204,19 +206,26 @@ export const useAuthStore = create<AuthState>()(
           }),
         })),
 
-      updateUserRole: (userId, role) =>
+      updateUserRole: (userId, role) => {
+        void repository.updateProfileRole(userId, role);
         set((state) => ({
           accounts: state.accounts.map((acc) =>
             acc.id === userId ? { ...acc, role } : acc
           ),
-        })),
+        }));
+      },
 
       toggleBlockUser: (userId) =>
-        set((state) => ({
-          accounts: state.accounts.map((acc) =>
+        set((state) => {
+          const next = state.accounts.map((acc) =>
             acc.id === userId ? { ...acc, blocked: !acc.blocked } : acc
-          ),
-        })),
+          );
+          const target = next.find((acc) => acc.id === userId);
+          if (target) {
+            void repository.updateProfileBlocked(userId, Boolean(target.blocked));
+          }
+          return { accounts: next };
+        }),
 
       createUserByAdmin: ({ email, password, fullName, role }) => {
         const normalized = email.trim().toLowerCase();

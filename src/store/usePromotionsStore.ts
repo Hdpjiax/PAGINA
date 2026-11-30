@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CategorySlug, LocalizedText } from "@/types";
+import { repository } from "@/lib/repository";
 
 export interface AnnouncementConfig {
   active: boolean;
@@ -122,18 +123,25 @@ export const usePromotionsStore = create<PromotionsState>()(
         set((state) => ({
           banners: state.banners.filter((b) => b.id !== id),
         })),
-      addCoupon: (coupon) =>
-        set((state) => ({ coupons: [coupon, ...state.coupons] })),
+      addCoupon: (coupon) => {
+        void repository.upsertCoupon(coupon);
+        set((state) => ({ coupons: [coupon, ...state.coupons] }));
+      },
       toggleCoupon: (id) =>
-        set((state) => ({
-          coupons: state.coupons.map((c) =>
+        set((state) => {
+          const next = state.coupons.map((c) =>
             c.id === id ? { ...c, active: !c.active } : c
-          ),
-        })),
-      deleteCoupon: (id) =>
+          );
+          const target = next.find((c) => c.id === id);
+          if (target) void repository.upsertCoupon(target);
+          return { coupons: next };
+        }),
+      deleteCoupon: (id) => {
+        void repository.deleteCoupon(id);
         set((state) => ({
           coupons: state.coupons.filter((c) => c.id !== id),
-        })),
+        }));
+      },
     }),
     {
       name: "atelier-promotions",
