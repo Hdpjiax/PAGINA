@@ -4,7 +4,7 @@ import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, SlidersHorizontal, RotateCcw } from "lucide-react";
+import { ArrowLeft, SlidersHorizontal, RotateCcw, X } from "lucide-react";
 import { Navbar } from "@/components/store/Navbar";
 import { Footer } from "@/components/store/Footer";
 import { ProductCard } from "@/components/store/ProductCard";
@@ -299,7 +299,47 @@ function CollectionCategoryContent() {
             </div>
           </aside>
 
-          <div className="lg:col-span-9">
+          <div className="lg:col-span-9 space-y-5">
+            {/* Active Filter Chips */}
+            {(maxPrice < 2500 || selectedMaterial || onSaleOnly) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {maxPrice < 2500 && (
+                  <button
+                    type="button"
+                    onClick={() => setMaxPrice(2500)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#1C1917] px-3 py-1 text-xs font-medium text-[#FAF8F5] cursor-pointer"
+                  >
+                    ≤ {formatPrice(maxPrice, locale)}
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+                {selectedMaterial && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMaterial(null)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#C67D53] px-3 py-1 text-xs font-medium text-[#FAF8F5] cursor-pointer"
+                  >
+                    {
+                      MATERIAL_FILTERS.find((m) => m.id === selectedMaterial)?.[
+                        locale
+                      ]
+                    }
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+                {onSaleOnly && (
+                  <button
+                    type="button"
+                    onClick={() => setOnSaleOnly(false)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#E7E2DA] px-3 py-1 text-xs font-medium text-[#1C1917] cursor-pointer"
+                  >
+                    {locale === "es" ? "En oferta" : "On sale"}
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            )}
+
             {filteredProducts.length === 0 ? (
               <div className="rounded-3xl border border-[#E7E2DA] bg-white p-14 text-center">
                 <p className="font-serif text-xl text-[#1C1917]">

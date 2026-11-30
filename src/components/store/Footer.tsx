@@ -144,19 +144,30 @@ export function Footer() {
                 {t.footer.company}
               </h4>
               <ul className="mt-4 space-y-2.5 text-sm text-[#E7E2DA]/85">
-                {(["about", "showrooms", "sustainability", "care"] as const).map(
-                  (key) => (
-                    <li key={key}>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTopic(key)}
-                        className="cursor-pointer hover:text-[#C67D53] transition-colors text-left"
-                      >
-                        {t.footer[key]}
-                      </button>
-                    </li>
-                  )
-                )}
+                <li>
+                  <Link href="/about" className="hover:text-[#C67D53] transition-colors">
+                    {t.footer.about}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/about" className="hover:text-[#C67D53] transition-colors">
+                    {t.footer.showrooms}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/about" className="hover:text-[#C67D53] transition-colors">
+                    {t.footer.sustainability}
+                  </Link>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTopic("care")}
+                    className="cursor-pointer hover:text-[#C67D53] transition-colors text-left"
+                  >
+                    {t.footer.care}
+                  </button>
+                </li>
               </ul>
             </div>
 
@@ -165,17 +176,26 @@ export function Footer() {
                 {t.footer.support}
               </h4>
               <ul className="mt-4 space-y-2.5 text-sm text-[#E7E2DA]/85">
-                {(["shippingPolicy", "returns", "faq"] as const).map((key) => (
-                  <li key={key}>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTopic(key)}
-                      className="cursor-pointer hover:text-[#C67D53] transition-colors text-left"
-                    >
-                      {t.footer[key]}
-                    </button>
-                  </li>
-                ))}
+                <li>
+                  <Link href="/track" className="hover:text-[#C67D53] transition-colors">
+                    {locale === "es" ? "Rastrear Pedido" : "Track Order"}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/shipping" className="hover:text-[#C67D53] transition-colors">
+                    {t.footer.shippingPolicy}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/shipping" className="hover:text-[#C67D53] transition-colors">
+                    {t.footer.returns}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/account" className="hover:text-[#C67D53] transition-colors">
+                    {t.nav.account}
+                  </Link>
+                </li>
               </ul>
             </div>
           </div>
