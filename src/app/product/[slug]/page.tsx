@@ -156,7 +156,7 @@ function ProductDetailContent() {
     <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
       <Navbar overHero={false} />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-28 pb-20 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-32 pb-20 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
         <div className="mb-8 flex items-center gap-2 text-xs uppercase tracking-[0.14em] text-[#78716C]">
           <Link

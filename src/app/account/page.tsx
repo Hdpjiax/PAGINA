@@ -178,7 +178,7 @@ function AccountContent() {
     <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
       <Navbar overHero={false} />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-28 pb-20 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-32 pb-20 sm:px-6 lg:px-8">
         {!mounted ? null : !currentUser ? (
           <div className="mx-auto max-w-md rounded-3xl border border-[#E7E2DA] bg-white p-8 sm:p-10 text-center shadow-sm">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F3EFE9] text-[#C67D53]">

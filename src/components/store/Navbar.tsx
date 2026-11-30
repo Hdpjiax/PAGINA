@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter, usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
@@ -28,14 +29,41 @@ interface NavbarProps {
 
 export function Navbar({ overHero = true }: NavbarProps) {
   const { locale, setLocale, t, localize } = useTranslation();
+  const router = useRouter();
+  const pathname = usePathname();
   const items = useCartStore((s) => s.items);
-  const { isSearchOpen, openSearch, closeSearch, openCart, openAuth } =
-    useUIStore();
+  const {
+    isSearchOpen,
+    openSearch,
+    closeSearch,
+    openCart,
+    openAuth,
+    activeCategory,
+    setActiveCategory,
+  } = useUIStore();
+  const categories = useCatalogStore((s) => s.categories);
   const accounts = useAuthStore((s) => s.accounts);
   const currentUserId = useAuthStore((s) => s.currentUserId);
   const wishlistIds = useWishlistStore((s) => s.productIds);
 
   const currentUser = accounts.find((a) => a.id === currentUserId) ?? null;
+
+  const visibleCategories = useMemo(
+    () =>
+      [...categories]
+        .filter((c) => c.visible)
+        .sort((a, b) => a.order - b.order),
+    [categories]
+  );
+
+  const handleNavCategoryClick = (slug: typeof activeCategory) => {
+    setActiveCategory(slug);
+    if (pathname !== "/") {
+      router.push("/#collections");
+    } else {
+      document.getElementById("collections")?.scrollIntoView({ behavior: "smooth" });
+    }
+  };
 
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -277,6 +305,51 @@ export function Navbar({ overHero = true }: NavbarProps) {
                 </motion.span>
               </AnimatePresence>
             </button>
+          </div>
+        </div>
+
+        {/* Immersive Category Tabs Strip in Navbar */}
+        <div
+          className={cn(
+            "hidden lg:block border-t transition-colors duration-300",
+            isTransparent
+              ? "border-white/15 bg-[#1C1917]/25 backdrop-blur-sm"
+              : "border-[#E7E2DA]/80 bg-[#FAF8F5]/90"
+          )}
+        >
+          <div className="mx-auto flex max-w-7xl items-center justify-center gap-1.5 px-6 py-2">
+            {visibleCategories.map((cat) => {
+              const isActive = activeCategory === cat.slug;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => handleNavCategoryClick(cat.slug)}
+                  className={cn(
+                    "relative z-10 rounded-full px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer whitespace-nowrap",
+                    isActive
+                      ? isTransparent
+                        ? "text-[#1C1917]"
+                        : "text-[#FAF8F5]"
+                      : isTransparent
+                        ? "text-white/80 hover:text-white"
+                        : "text-[#78716C] hover:text-[#1C1917]"
+                  )}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="navbar-cat-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className={cn(
+                        "absolute inset-0 -z-10 rounded-full",
+                        isTransparent ? "bg-[#FAF8F5]" : "bg-[#1C1917]"
+                      )}
+                    />
+                  )}
+                  {localize(cat.name)}
+                </button>
+              );
+            })}
           </div>
         </div>
       </header>

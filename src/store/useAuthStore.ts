@@ -13,7 +13,12 @@ interface AuthState {
   accounts: StoredAccount[];
   currentUserId: string | null;
   login: (email: string, password: string) => { ok: boolean; error?: "invalid" | "blocked" };
-  register: (email: string, password: string, fullName: string) => { ok: boolean; error?: "exists" };
+  register: (
+    email: string,
+    password: string,
+    fullName: string,
+    phone?: string
+  ) => { ok: boolean; error?: "exists" };
   logout: () => void;
   updateProfile: (updates: { fullName?: string; phone?: string }) => void;
   changePassword: (newPassword: string) => void;
@@ -100,7 +105,7 @@ export const useAuthStore = create<AuthState>()(
         return { ok: true };
       },
 
-      register: (email, password, fullName) => {
+      register: (email, password, fullName, phone) => {
         const normalized = email.trim().toLowerCase();
         const exists = get().accounts.some(
           (a) => a.email.toLowerCase() === normalized
@@ -112,6 +117,7 @@ export const useAuthStore = create<AuthState>()(
           email: normalized,
           password,
           fullName: fullName.trim(),
+          phone: phone?.trim() || undefined,
           role: "CUSTOMER",
           blocked: false,
           createdAt: new Date().toISOString(),

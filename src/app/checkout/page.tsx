@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
+import confetti from "canvas-confetti";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -12,6 +14,8 @@ import {
   Banknote,
   Lock,
   ShoppingBag,
+  ShieldCheck,
+  Copy,
 } from "lucide-react";
 import { z } from "zod";
 import { Navbar } from "@/components/store/Navbar";
@@ -26,16 +30,56 @@ import { useOrdersStore } from "@/store/useOrdersStore";
 import { cn, formatPrice } from "@/lib/utils";
 import type { Order, PaymentMethod } from "@/types";
 
-const checkoutSchema = z.object({
-  recipientName: z.string().min(2),
-  email: z.string().email(),
-  street: z.string().min(4),
-  city: z.string().min(2),
-  state: z.string().min(2),
-  postalCode: z.string().min(4),
-  country: z.string().min(2),
-  phone: z.string().min(7),
+const shippingSchema = z.object({
+  recipientName: z
+    .string()
+    .trim()
+    .min(3)
+    .regex(/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/),
+  email: z.string().trim().email(),
+  street: z.string().trim().min(5),
+  city: z.string().trim().min(2),
+  state: z.string().trim().min(2),
+  postalCode: z.string().trim().regex(/^[0-9A-Za-z\-\s]{4,10}$/),
+  country: z.string().trim().min(2),
+  phone: z
+    .string()
+    .trim()
+    .refine((val) => {
+      const digits = val.replace(/\D/g, "");
+      return digits.length >= 10 && digits.length <= 15;
+    }),
 });
+
+const cardSchema = z.object({
+  cardHolder: z.string().trim().min(3),
+  cardNumber: z
+    .string()
+    .refine((v) => v.replace(/\D/g, "").length >= 15 && v.replace(/\D/g, "").length <= 16),
+  cardExpiry: z
+    .string()
+    .regex(/^(0[1-9]|1[0-2])\/\d{2}$/),
+  cardCvv: z.string().regex(/^\d{3,4}$/),
+});
+
+function formatCardNumber(raw: string): string {
+  const digits = raw.replace(/\D/g, "").slice(0, 16);
+  return digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+}
+
+function formatExpiry(raw: string): string {
+  const digits = raw.replace(/\D/g, "").slice(0, 4);
+  if (digits.length >= 3) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return digits;
+}
+
+function detectCardBrand(num: string): string {
+  const d = num.replace(/\D/g, "");
+  if (d.startsWith("4")) return "VISA";
+  if (d.startsWith("5")) return "MASTERCARD";
+  if (d.startsWith("3")) return "AMEX";
+  return "ATELIER CARD";
+}
 
 export default function CheckoutPage() {
   const { locale, t, localize } = useTranslation();
@@ -66,8 +110,18 @@ export default function CheckoutPage() {
     defaultAddr?.phone ?? currentUser?.phone ?? ""
   );
 
+  // Payment Gateway state
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CARD");
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [cardHolder, setCardHolder] = useState(
+    currentUser?.fullName?.toUpperCase() ?? ""
+  );
+  const [cardNumber, setCardNumber] = useState("");
+  const [cardExpiry, setCardExpiry] = useState("");
+  const [cardCvv, setCardCvv] = useState("");
+  const [isCvvFocused, setIsCvvFocused] = useState(false);
+
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [isProcessing, setIsProcessing] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
 
   const resolvedItems = items
@@ -90,11 +144,20 @@ export default function CheckoutPage() {
   const shipping = afterDiscount === 0 || afterDiscount >= 1200 ? 0 : 85;
   const total = afterDiscount + shipping;
 
+  const handleCopyClabe = () => {
+    navigator.clipboard?.writeText("012180001928374655");
+    toast.success(
+      locale === "es" ? "CLABE copiada al portapapeles" : "CLABE copied to clipboard"
+    );
+  };
+
   const handlePlaceOrder = (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg(null);
+    setFieldErrors({});
 
-    const parsed = checkoutSchema.safeParse({
+    const errs: Record<string, string> = {};
+
+    const parsedShipping = shippingSchema.safeParse({
       recipientName,
       email,
       street,
@@ -105,69 +168,132 @@ export default function CheckoutPage() {
       phone,
     });
 
-    if (!parsed.success) {
-      setErrorMsg(
+    if (!parsedShipping.success) {
+      for (const issue of parsedShipping.error.issues) {
+        const key = String(issue.path[0]);
+        if (key === "recipientName") {
+          errs.recipientName =
+            locale === "es" ? "Nombre inválido (mín. 3 letras)." : "Invalid full name.";
+        } else if (key === "email") {
+          errs.email =
+            locale === "es" ? "Correo electrónico inválido." : "Invalid email.";
+        } else if (key === "phone") {
+          errs.phone =
+            locale === "es"
+              ? "Teléfono debe tener 10 a 15 dígitos."
+              : "Phone must have 10–15 digits.";
+        } else if (key === "postalCode") {
+          errs.postalCode =
+            locale === "es" ? "Código postal inválido." : "Invalid postal code.";
+        } else {
+          errs[key] =
+            locale === "es" ? "Campo requerido." : "Required field.";
+        }
+      }
+    }
+
+    if (paymentMethod === "CARD") {
+      const parsedCard = cardSchema.safeParse({
+        cardHolder,
+        cardNumber,
+        cardExpiry,
+        cardCvv,
+      });
+      if (!parsedCard.success) {
+        for (const issue of parsedCard.error.issues) {
+          const key = String(issue.path[0]);
+          if (key === "cardHolder") {
+            errs.cardHolder =
+              locale === "es" ? "Ingresa el titular." : "Cardholder required.";
+          } else if (key === "cardNumber") {
+            errs.cardNumber =
+              locale === "es" ? "Número de tarjeta de 15–16 dígitos." : "Enter 15–16 card digits.";
+          } else if (key === "cardExpiry") {
+            errs.cardExpiry =
+              locale === "es" ? "Formato MM/AA." : "Format MM/YY.";
+          } else if (key === "cardCvv") {
+            errs.cardCvv =
+              locale === "es" ? "CVV de 3–4 dígitos." : "3–4 digit CVV.";
+          }
+        }
+      }
+    }
+
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      toast.error(
         locale === "es"
-          ? "Por favor completa todos los campos de envío correctamente."
-          : "Please complete all shipping address fields accurately."
+          ? "Revisa los campos marcados en rojo."
+          : "Please review the highlighted fields."
       );
       return;
     }
 
-    const orderItems = resolvedItems.map((i) => ({
-      productId: i.product.id,
-      variantId: i.variant?.id ?? "",
-      productName: i.product.name,
-      variantName: i.variant?.name ?? { es: "Estándar", en: "Standard" },
-      image: i.variant?.image || i.product.images[0],
-      price: i.product.price,
-      quantity: i.quantity,
-    }));
+    setIsProcessing(true);
 
-    const order = createOrder({
-      userId: currentUser?.id ?? "guest",
-      customerName: recipientName.trim(),
-      customerEmail: email.trim().toLowerCase(),
-      shippingAddress: {
-        label: defaultAddr?.label ?? "Envío",
-        recipientName: recipientName.trim(),
-        street: street.trim(),
-        city: city.trim(),
-        state: stateName.trim(),
-        postalCode: postalCode.trim(),
-        country: country.trim(),
-        phone: phone.trim(),
-      },
-      paymentMethod,
-      items: orderItems,
-      subtotal,
-      discount,
-      shipping,
-      total,
-      couponCode: couponCode ?? undefined,
-    });
+    setTimeout(() => {
+      const orderItems = resolvedItems.map((i) => ({
+        productId: i.product.id,
+        variantId: i.variant?.id ?? "",
+        productName: i.product.name,
+        variantName: i.variant?.name ?? { es: "Estándar", en: "Standard" },
+        image: i.variant?.image || i.product.images[0],
+        price: i.product.price,
+        quantity: i.quantity,
+      }));
 
-    // Decrement stock in live catalog
-    for (const item of resolvedItems) {
-      if (!item.variant) continue;
-      updateProduct(item.product.id, {
-        variants: item.product.variants.map((v) =>
-          v.id === item.variant.id
-            ? { ...v, stock: Math.max(0, v.stock - item.quantity) }
-            : v
-        ),
+      const order = createOrder({
+        userId: currentUser?.id ?? "guest",
+        customerName: recipientName.trim(),
+        customerEmail: email.trim().toLowerCase(),
+        shippingAddress: {
+          label: defaultAddr?.label ?? "Envío",
+          recipientName: recipientName.trim(),
+          street: street.trim(),
+          city: city.trim(),
+          state: stateName.trim(),
+          postalCode: postalCode.trim(),
+          country: country.trim(),
+          phone: phone.trim(),
+        },
+        paymentMethod,
+        items: orderItems,
+        subtotal,
+        discount,
+        shipping,
+        total,
+        couponCode: couponCode ?? undefined,
       });
-    }
 
-    clearCart();
-    setConfirmedOrder(order);
+      for (const item of resolvedItems) {
+        if (!item.variant) continue;
+        updateProduct(item.product.id, {
+          variants: item.product.variants.map((v) =>
+            v.id === item.variant.id
+              ? { ...v, stock: Math.max(0, v.stock - item.quantity) }
+              : v
+          ),
+        });
+      }
+
+      clearCart();
+      setIsProcessing(false);
+      setConfirmedOrder(order);
+
+      confetti({
+        particleCount: 75,
+        spread: 65,
+        origin: { y: 0.6 },
+        colors: ["#C67D53", "#1C1917", "#E7E2DA"],
+      });
+    }, 950);
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
       <Navbar overHero={false} />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-28 pb-20 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-32 pb-20 sm:px-6 lg:px-8">
         {confirmedOrder ? (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -229,26 +355,37 @@ export default function CheckoutPage() {
           </div>
         ) : (
           <>
-            <div className="mb-8">
-              <Link
-                href="/"
-                className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#78716C] hover:text-[#1C1917]"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                {t.admin.backToStore}
-              </Link>
-              <h1 className="mt-3 font-serif text-3xl sm:text-4xl font-medium text-[#1C1917]">
-                {t.checkout.title}
-              </h1>
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#78716C] hover:text-[#1C1917]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  {t.admin.backToStore}
+                </Link>
+                <h1 className="mt-3 font-serif text-3xl sm:text-4xl font-medium text-[#1C1917]">
+                  {t.checkout.title}
+                </h1>
+              </div>
+
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#E7E2DA] bg-white px-4 py-2 text-xs text-[#78716C]">
+                <ShieldCheck className="h-4 w-4 text-emerald-700" />
+                {locale === "es"
+                  ? "Pasarela Cifrada SSL · 256-bit"
+                  : "256-bit SSL Encrypted Gateway"}
+              </div>
             </div>
 
             <form
               onSubmit={handlePlaceOrder}
+              noValidate
               className="grid grid-cols-1 gap-10 lg:grid-cols-12"
             >
-              {/* Left: Shipping + Payment */}
+              {/* Left: Shipping + Luxury Payment Gateway */}
               <div className="space-y-8 lg:col-span-7">
-                <div className="rounded-3xl border border-[#E7E2DA] bg-white p-6 sm:p-8">
+                {/* 1. Shipping */}
+                <div className="rounded-3xl border border-[#E7E2DA] bg-white p-6 sm:p-8 shadow-sm">
                   <h2 className="font-serif text-xl font-medium text-[#1C1917]">
                     1. {t.checkout.shippingTitle}
                   </h2>
@@ -256,61 +393,68 @@ export default function CheckoutPage() {
                   <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Input
                       label={t.auth.fullName}
-                      required
                       value={recipientName}
+                      error={fieldErrors.recipientName}
                       onChange={(e) => setRecipientName(e.target.value)}
+                      placeholder="Mateo Rivera"
                     />
                     <Input
                       label={t.auth.email}
                       type="email"
-                      required
                       value={email}
+                      error={fieldErrors.email}
                       onChange={(e) => setEmail(e.target.value)}
+                      placeholder="correo@ejemplo.com"
                     />
                     <div className="sm:col-span-2">
                       <Input
                         label={locale === "es" ? "Calle y número" : "Street Address"}
-                        required
                         value={street}
+                        error={fieldErrors.street}
                         onChange={(e) => setStreet(e.target.value)}
+                        placeholder="Av. Presidente Masaryk 410"
                       />
                     </div>
                     <Input
                       label={locale === "es" ? "Ciudad" : "City"}
-                      required
                       value={city}
+                      error={fieldErrors.city}
                       onChange={(e) => setCity(e.target.value)}
                     />
                     <Input
                       label={locale === "es" ? "Estado / Provincia" : "State"}
-                      required
                       value={stateName}
+                      error={fieldErrors.state}
                       onChange={(e) => setStateName(e.target.value)}
                     />
                     <Input
                       label={t.store.postalCode}
-                      required
                       value={postalCode}
+                      error={fieldErrors.postalCode}
                       onChange={(e) => setPostalCode(e.target.value)}
+                      placeholder="06700"
                     />
                     <Input
                       label={locale === "es" ? "Teléfono" : "Phone"}
-                      required
+                      type="tel"
                       value={phone}
+                      error={fieldErrors.phone}
                       onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+52 55 1234 5678"
                     />
                     <div className="sm:col-span-2">
                       <Input
                         label={locale === "es" ? "País" : "Country"}
-                        required
                         value={country}
+                        error={fieldErrors.country}
                         onChange={(e) => setCountry(e.target.value)}
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-3xl border border-[#E7E2DA] bg-white p-6 sm:p-8">
+                {/* 2. Luxury Payment Gateway */}
+                <div className="rounded-3xl border border-[#E7E2DA] bg-white p-6 sm:p-8 shadow-sm">
                   <h2 className="font-serif text-xl font-medium text-[#1C1917]">
                     2. {t.checkout.paymentTitle}
                   </h2>
@@ -333,7 +477,7 @@ export default function CheckoutPage() {
                           className={cn(
                             "flex flex-col items-start gap-2 rounded-2xl border p-4 text-left transition-all cursor-pointer",
                             active
-                              ? "border-[#1C1917] bg-[#1C1917] text-[#FAF8F5]"
+                              ? "border-[#1C1917] bg-[#1C1917] text-[#FAF8F5] shadow-md"
                               : "border-[#E7E2DA] bg-[#FAF8F5] text-[#1C1917] hover:border-[#C67D53]"
                           )}
                         >
@@ -351,17 +495,162 @@ export default function CheckoutPage() {
                     })}
                   </div>
 
-                  {errorMsg && (
-                    <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
-                      {errorMsg}
-                    </p>
+                  {/* Interactive 3D Card Gateway */}
+                  {paymentMethod === "CARD" && (
+                    <div className="mt-6 space-y-6">
+                      {/* 3D Animated Card */}
+                      <div className="mx-auto max-w-sm perspective-[1000px]">
+                        <motion.div
+                          animate={{ rotateY: isCvvFocused ? 180 : 0 }}
+                          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                          className="relative h-48 w-full rounded-2xl bg-gradient-to-br from-[#1C1917] via-[#2C2623] to-[#C67D53]/80 p-6 text-[#FAF8F5] shadow-xl"
+                          style={{ transformStyle: "preserve-3d" }}
+                        >
+                          {!isCvvFocused ? (
+                            <div className="flex h-full flex-col justify-between">
+                              <div className="flex items-center justify-between">
+                                <div className="h-8 w-11 rounded-md bg-gradient-to-br from-amber-200 to-amber-500/80 opacity-90" />
+                                <span className="font-mono text-xs font-semibold tracking-widest text-[#E7E2DA]">
+                                  {detectCardBrand(cardNumber)}
+                                </span>
+                              </div>
+
+                              <p className="font-mono text-lg sm:text-xl tracking-[0.18em]">
+                                {cardNumber || "•••• •••• •••• ••••"}
+                              </p>
+
+                              <div className="flex items-end justify-between text-xs">
+                                <div>
+                                  <p className="text-[9px] uppercase tracking-widest text-[#E7E2DA]/60">
+                                    {locale === "es" ? "Titular" : "Cardholder"}
+                                  </p>
+                                  <p className="mt-0.5 font-medium uppercase tracking-wider truncate max-w-[180px]">
+                                    {cardHolder || "ATELIER CLIENT"}
+                                  </p>
+                                </div>
+                                <div className="text-right">
+                                  <p className="text-[9px] uppercase tracking-widest text-[#E7E2DA]/60">
+                                    {locale === "es" ? "Expira" : "Expires"}
+                                  </p>
+                                  <p className="mt-0.5 font-mono">
+                                    {cardExpiry || "MM/AA"}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <div
+                              className="flex h-full flex-col justify-between"
+                              style={{ transform: "rotateY(180deg)" }}
+                            >
+                              <div className="-mx-6 mt-2 h-10 bg-black/75" />
+                              <div className="flex items-center justify-end gap-3 rounded-lg bg-white/90 px-4 py-2 text-[#1C1917]">
+                                <span className="text-[10px] uppercase tracking-wider text-[#78716C]">
+                                  CVV
+                                </span>
+                                <span className="font-mono text-sm font-bold tracking-widest">
+                                  {cardCvv || "•••"}
+                                </span>
+                              </div>
+                              <p className="text-[10px] text-[#E7E2DA]/60 text-center">
+                                ATELIER HOME PRIVATE PAY
+                              </p>
+                            </div>
+                          )}
+                        </motion.div>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="sm:col-span-2">
+                          <Input
+                            label={locale === "es" ? "Nombre en la tarjeta" : "Cardholder Name"}
+                            value={cardHolder}
+                            error={fieldErrors.cardHolder}
+                            onChange={(e) =>
+                              setCardHolder(e.target.value.toUpperCase())
+                            }
+                            placeholder="MATEO RIVERA"
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <Input
+                            label={locale === "es" ? "Número de tarjeta" : "Card Number"}
+                            value={cardNumber}
+                            error={fieldErrors.cardNumber}
+                            onChange={(e) =>
+                              setCardNumber(formatCardNumber(e.target.value))
+                            }
+                            placeholder="4242 4242 4242 4242"
+                            leftIcon={<CreditCard className="h-4 w-4" />}
+                          />
+                        </div>
+                        <Input
+                          label={locale === "es" ? "Vencimiento (MM/AA)" : "Expiry (MM/YY)"}
+                          value={cardExpiry}
+                          error={fieldErrors.cardExpiry}
+                          onChange={(e) =>
+                            setCardExpiry(formatExpiry(e.target.value))
+                          }
+                          placeholder="08/29"
+                        />
+                        <Input
+                          label="CVV"
+                          type="password"
+                          maxLength={4}
+                          value={cardCvv}
+                          error={fieldErrors.cardCvv}
+                          onFocus={() => setIsCvvFocused(true)}
+                          onBlur={() => setIsCvvFocused(false)}
+                          onChange={(e) =>
+                            setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))
+                          }
+                          placeholder="123"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Bank Transfer Info */}
+                  {paymentMethod === "TRANSFER" && (
+                    <div className="mt-6 rounded-2xl border border-[#E7E2DA] bg-[#FAF8F5] p-5 space-y-3 text-xs">
+                      <p className="font-semibold uppercase tracking-wider text-[#C67D53]">
+                        {locale === "es"
+                          ? "Datos para Transferencia SPEI"
+                          : "Wire Transfer Details"}
+                      </p>
+                      <div className="flex items-center justify-between rounded-xl bg-white p-3 border border-[#E7E2DA]">
+                        <div>
+                          <p className="text-[#78716C]">CLABE Interbancaria</p>
+                          <p className="font-mono text-sm font-semibold text-[#1C1917]">
+                            0121 8000 1928 3746 55
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleCopyClabe}
+                          className="inline-flex items-center gap-1 rounded-full bg-[#1C1917] px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer hover:bg-[#C67D53]"
+                        >
+                          <Copy className="h-3 w-3" />
+                          {locale === "es" ? "Copiar" : "Copy"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Cash on Delivery Info */}
+                  {paymentMethod === "COD" && (
+                    <div className="mt-6 rounded-2xl border border-[#E7E2DA] bg-[#FAF8F5] p-5 text-xs text-[#78716C]">
+                      {locale === "es"
+                        ? "Pagarás al momento de recibir tus muebles con nuestro equipo White-Glove (efectivo o terminal móvil)."
+                        : "Pay upon White-Glove delivery via cash or mobile card terminal."}
+                    </div>
                   )}
                 </div>
               </div>
 
               {/* Right: Summary */}
               <div className="lg:col-span-5">
-                <div className="sticky top-24 rounded-3xl border border-[#E7E2DA] bg-white p-6 sm:p-8 shadow-sm">
+                <div className="sticky top-28 rounded-3xl border border-[#E7E2DA] bg-white p-6 sm:p-8 shadow-sm">
                   <h2 className="font-serif text-xl font-medium text-[#1C1917]">
                     {t.checkout.summaryTitle}
                   </h2>
@@ -377,6 +666,7 @@ export default function CheckoutPage() {
                             src={item.variant?.image || item.product.images[0]}
                             alt={localize(item.product.name)}
                             fill
+                            unoptimized={(item.variant?.image || item.product.images[0]).startsWith("data:")}
                             sizes="56px"
                             className="object-cover"
                           />
@@ -433,10 +723,15 @@ export default function CheckoutPage() {
                     type="submit"
                     variant="terracotta"
                     size="lg"
+                    isLoading={isProcessing}
                     className="mt-6 w-full"
                   >
                     <Lock className="h-4 w-4" />
-                    {t.checkout.placeOrder}
+                    {isProcessing
+                      ? locale === "es"
+                        ? "Autorizando pago..."
+                        : "Authorizing payment..."
+                      : t.checkout.placeOrder}
                   </Button>
                 </div>
               </div>
