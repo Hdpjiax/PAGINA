@@ -4,12 +4,11 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import {
   ArrowLeft,
-  CheckCircle2,
   CreditCard,
   Landmark,
   Banknote,
@@ -17,6 +16,7 @@ import {
   ShoppingBag,
   ShieldCheck,
   Copy,
+  Check,
 } from "lucide-react";
 import { z } from "zod";
 import { Navbar } from "@/components/store/Navbar";
@@ -28,21 +28,21 @@ import { useCartStore, getCouponDiscountRate } from "@/store/useCartStore";
 import { useCatalogStore } from "@/store/useCatalogStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useOrdersStore } from "@/store/useOrdersStore";
+import {
+  GEO_DATA,
+  isValidPostalCode,
+  type SupportedCountry,
+} from "@/data/geoData";
 import { cn, formatPrice } from "@/lib/utils";
-import type { Order, PaymentMethod } from "@/types";
+import type { PaymentMethod } from "@/types";
 
-const shippingSchema = z.object({
+const contactSchema = z.object({
   recipientName: z
     .string()
     .trim()
     .min(3)
     .regex(/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/),
   email: z.string().trim().email(),
-  street: z.string().trim().min(5),
-  city: z.string().trim().min(2),
-  state: z.string().trim().min(2),
-  postalCode: z.string().trim().regex(/^[0-9A-Za-z\-\s]{4,10}$/),
-  country: z.string().trim().min(2),
   phone: z
     .string()
     .trim()
@@ -50,16 +50,18 @@ const shippingSchema = z.object({
       const digits = val.replace(/\D/g, "");
       return digits.length >= 10 && digits.length <= 15;
     }),
+  street: z.string().trim().min(5),
 });
 
 const cardSchema = z.object({
   cardHolder: z.string().trim().min(3),
   cardNumber: z
     .string()
-    .refine((v) => v.replace(/\D/g, "").length >= 15 && v.replace(/\D/g, "").length <= 16),
-  cardExpiry: z
-    .string()
-    .regex(/^(0[1-9]|1[0-2])\/\d{2}$/),
+    .refine(
+      (v) =>
+        v.replace(/\D/g, "").length >= 15 && v.replace(/\D/g, "").length <= 16
+    ),
+  cardExpiry: z.string().regex(/^(0[1-9]|1[0-2])\/\d{2}$/),
   cardCvv: z.string().regex(/^\d{3,4}$/),
 });
 
@@ -99,20 +101,41 @@ export default function CheckoutPage() {
     currentUser?.addresses.find((a) => a.isDefault) ??
     currentUser?.addresses[0];
 
+  // Contact & Shipping
   const [recipientName, setRecipientName] = useState(
     defaultAddr?.recipientName ?? currentUser?.fullName ?? ""
   );
   const [email, setEmail] = useState(currentUser?.email ?? "");
-  const [street, setStreet] = useState(defaultAddr?.street ?? "");
-  const [city, setCity] = useState(defaultAddr?.city ?? "");
-  const [stateName, setStateName] = useState(defaultAddr?.state ?? "");
-  const [postalCode, setPostalCode] = useState(defaultAddr?.postalCode ?? "");
-  const [country, setCountry] = useState(defaultAddr?.country ?? "México");
   const [phone, setPhone] = useState(
     defaultAddr?.phone ?? currentUser?.phone ?? ""
   );
+  const [countryCode, setCountryCode] = useState<SupportedCountry>(
+    defaultAddr?.country === "United States" ? "US" : "MX"
+  );
+  const [stateName, setStateName] = useState(
+    GEO_DATA[defaultAddr?.country === "United States" ? "US" : "MX"].states[0]
+      .name
+  );
+  const [city, setCity] = useState(
+    GEO_DATA[defaultAddr?.country === "United States" ? "US" : "MX"].states[0]
+      .cities[0]
+  );
+  const [postalCode, setPostalCode] = useState(defaultAddr?.postalCode ?? "");
+  const [zipHint, setZipHint] = useState<string | null>(null);
+  const [street, setStreet] = useState(defaultAddr?.street ?? "");
 
-  // Payment Gateway state
+  // Billing Address
+  const [sameAsShipping, setSameAsShipping] = useState(true);
+  const [billingCountry, setBillingCountry] = useState<SupportedCountry>("MX");
+  const [billingState, setBillingState] = useState(GEO_DATA.MX.states[0].name);
+  const [billingCity, setBillingCity] = useState(
+    GEO_DATA.MX.states[0].cities[0]
+  );
+  const [billingZip, setBillingZip] = useState("");
+  const [billingStreet, setBillingStreet] = useState("");
+  const [taxId, setTaxId] = useState("");
+
+  // Payment Gateway
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CARD");
   const [cardHolder, setCardHolder] = useState(
     currentUser?.fullName?.toUpperCase() ?? ""
@@ -124,7 +147,72 @@ export default function CheckoutPage() {
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isProcessing, setIsProcessing] = useState(false);
-  const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+
+  const currentGeo = GEO_DATA[countryCode];
+  const currentStateObj =
+    currentGeo.states.find((s) => s.name === stateName) ??
+    currentGeo.states[0];
+
+  const billingGeo = GEO_DATA[billingCountry];
+  const billingStateObj =
+    billingGeo.states.find((s) => s.name === billingState) ??
+    billingGeo.states[0];
+
+  const handleCountryChange = (next: SupportedCountry) => {
+    setCountryCode(next);
+    const firstState = GEO_DATA[next].states[0];
+    setStateName(firstState.name);
+    setCity(firstState.cities[0]);
+    setZipHint(null);
+  };
+
+  const handleStateChange = (nextState: string) => {
+    setStateName(nextState);
+    const found = GEO_DATA[countryCode].states.find(
+      (s) => s.name === nextState
+    );
+    if (found) setCity(found.cities[0]);
+  };
+
+  const handleBillingCountryChange = (next: SupportedCountry) => {
+    setBillingCountry(next);
+    const firstState = GEO_DATA[next].states[0];
+    setBillingState(firstState.name);
+    setBillingCity(firstState.cities[0]);
+  };
+
+  const handleBillingStateChange = (nextState: string) => {
+    setBillingState(nextState);
+    const found = GEO_DATA[billingCountry].states.find(
+      (s) => s.name === nextState
+    );
+    if (found) setBillingCity(found.cities[0]);
+  };
+
+  // Free Zippopotam.us lookup (no API key, no cost)
+  const handlePostalCodeChange = async (val: string) => {
+    setPostalCode(val);
+    setZipHint(null);
+    const clean = val.trim();
+    if (/^\d{5}$/.test(clean)) {
+      try {
+        const res = await fetch(
+          `https://api.zippopotam.us/${countryCode.toLowerCase()}/${clean}`
+        );
+        if (res.ok) {
+          const data = (await res.json()) as {
+            places?: { "place name": string; state: string }[];
+          };
+          const place = data.places?.[0];
+          if (place) {
+            setZipHint(`${place["place name"]}, ${place.state}`);
+          }
+        }
+      } catch {
+        // Silent offline fallback
+      }
+    }
+  };
 
   const resolvedItems = items
     .map((item) => {
@@ -149,48 +237,74 @@ export default function CheckoutPage() {
   const handleCopyClabe = () => {
     navigator.clipboard?.writeText("012180001928374655");
     toast.success(
-      locale === "es" ? "CLABE copiada al portapapeles" : "CLABE copied to clipboard"
+      locale === "es"
+        ? "CLABE copiada al portapapeles"
+        : "CLABE copied to clipboard"
     );
   };
 
   const handlePlaceOrder = (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
-
     const errs: Record<string, string> = {};
 
-    const parsedShipping = shippingSchema.safeParse({
+    const parsedContact = contactSchema.safeParse({
       recipientName,
       email,
-      street,
-      city,
-      state: stateName,
-      postalCode,
-      country,
       phone,
+      street,
     });
 
-    if (!parsedShipping.success) {
-      for (const issue of parsedShipping.error.issues) {
+    if (!parsedContact.success) {
+      for (const issue of parsedContact.error.issues) {
         const key = String(issue.path[0]);
         if (key === "recipientName") {
           errs.recipientName =
-            locale === "es" ? "Nombre inválido (mín. 3 letras)." : "Invalid full name.";
+            locale === "es"
+              ? "Nombre completo válido requerido."
+              : "Valid full name required.";
         } else if (key === "email") {
           errs.email =
-            locale === "es" ? "Correo electrónico inválido." : "Invalid email.";
+            locale === "es"
+              ? "Correo electrónico inválido."
+              : "Invalid email address.";
         } else if (key === "phone") {
           errs.phone =
             locale === "es"
               ? "Teléfono debe tener 10 a 15 dígitos."
               : "Phone must have 10–15 digits.";
-        } else if (key === "postalCode") {
-          errs.postalCode =
-            locale === "es" ? "Código postal inválido." : "Invalid postal code.";
-        } else {
-          errs[key] =
-            locale === "es" ? "Campo requerido." : "Required field.";
+        } else if (key === "street") {
+          errs.street =
+            locale === "es"
+              ? "Ingresa calle y número."
+              : "Enter street and number.";
         }
+      }
+    }
+
+    if (!isValidPostalCode(postalCode, countryCode)) {
+      errs.postalCode =
+        countryCode === "MX"
+          ? locale === "es"
+            ? "Código postal de México requiere 5 dígitos."
+            : "Mexico ZIP requires 5 digits."
+          : locale === "es"
+            ? "ZIP de EE.UU. inválido (ej. 10012)."
+            : "Invalid US ZIP code (e.g. 10012).";
+    }
+
+    if (!sameAsShipping) {
+      if (billingStreet.trim().length < 5) {
+        errs.billingStreet =
+          locale === "es"
+            ? "Ingresa la dirección de facturación."
+            : "Enter billing street address.";
+      }
+      if (!isValidPostalCode(billingZip, billingCountry)) {
+        errs.billingZip =
+          locale === "es"
+            ? "Código postal de facturación inválido."
+            : "Invalid billing postal code.";
       }
     }
 
@@ -209,7 +323,9 @@ export default function CheckoutPage() {
               locale === "es" ? "Ingresa el titular." : "Cardholder required.";
           } else if (key === "cardNumber") {
             errs.cardNumber =
-              locale === "es" ? "Número de tarjeta de 15–16 dígitos." : "Enter 15–16 card digits.";
+              locale === "es"
+                ? "Número de tarjeta de 15–16 dígitos."
+                : "Enter 15–16 card digits.";
           } else if (key === "cardExpiry") {
             errs.cardExpiry =
               locale === "es" ? "Formato MM/AA." : "Format MM/YY.";
@@ -252,10 +368,10 @@ export default function CheckoutPage() {
           label: defaultAddr?.label ?? "Envío",
           recipientName: recipientName.trim(),
           street: street.trim(),
-          city: city.trim(),
-          state: stateName.trim(),
+          city,
+          state: stateName,
           postalCode: postalCode.trim(),
-          country: country.trim(),
+          country: currentGeo.name,
           phone: phone.trim(),
         },
         paymentMethod,
@@ -280,7 +396,6 @@ export default function CheckoutPage() {
 
       clearCart();
       setIsProcessing(false);
-      setConfirmedOrder(order);
 
       confetti({
         particleCount: 75,
@@ -291,7 +406,7 @@ export default function CheckoutPage() {
 
       toast.success(t.checkout.orderSuccessTitle);
       router.push(`/order/${order.id}`);
-    }, 950);
+    }, 900);
   };
 
   return (
@@ -299,51 +414,7 @@ export default function CheckoutPage() {
       <Navbar overHero={false} />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-32 pb-20 sm:px-6 lg:px-8">
-        {confirmedOrder ? (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mx-auto max-w-xl rounded-3xl border border-[#E7E2DA] bg-white p-8 sm:p-12 text-center shadow-xl"
-          >
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-900/10 text-emerald-700">
-              <CheckCircle2 className="h-9 w-9" />
-            </div>
-            <h1 className="mt-5 font-serif text-3xl sm:text-4xl font-medium text-[#1C1917]">
-              {t.checkout.orderSuccessTitle}
-            </h1>
-            <p className="mt-2 text-sm text-[#78716C]">
-              {t.checkout.orderSuccessSubtitle}
-            </p>
-
-            <div className="mt-6 rounded-2xl border border-[#E7E2DA] bg-[#F3EFE9] p-5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#78716C]">
-                {t.checkout.orderNumber}
-              </p>
-              <p className="mt-1 font-serif text-2xl font-semibold text-[#C67D53]">
-                {confirmedOrder.orderNumber}
-              </p>
-              <p className="mt-2 text-xs text-[#78716C]">
-                {t.cart.total}:{" "}
-                <span className="font-semibold text-[#1C1917]">
-                  {formatPrice(confirmedOrder.total, locale)}
-                </span>
-              </p>
-            </div>
-
-            <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
-              <Link href="/account">
-                <Button variant="primary" size="lg" className="w-full sm:w-auto">
-                  {t.checkout.viewOrders}
-                </Button>
-              </Link>
-              <Link href="/">
-                <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                  {t.cart.exploreBtn}
-                </Button>
-              </Link>
-            </div>
-          </motion.div>
-        ) : resolvedItems.length === 0 ? (
+        {resolvedItems.length === 0 ? (
           <div className="mx-auto max-w-md py-16 text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F3EFE9] text-[#C67D53]">
               <ShoppingBag className="h-7 w-7" />
@@ -387,9 +458,9 @@ export default function CheckoutPage() {
               noValidate
               className="grid grid-cols-1 gap-10 lg:grid-cols-12"
             >
-              {/* Left: Shipping + Luxury Payment Gateway */}
+              {/* Left: Shipping, Billing & Payment */}
               <div className="space-y-8 lg:col-span-7">
-                {/* 1. Shipping */}
+                {/* 1. Fast Shipping Form with Cascading Selects */}
                 <div className="rounded-3xl border border-[#E7E2DA] bg-white p-6 sm:p-8 shadow-sm">
                   <h2 className="font-serif text-xl font-medium text-[#1C1917]">
                     1. {t.checkout.shippingTitle}
@@ -411,34 +482,6 @@ export default function CheckoutPage() {
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="correo@ejemplo.com"
                     />
-                    <div className="sm:col-span-2">
-                      <Input
-                        label={locale === "es" ? "Calle y número" : "Street Address"}
-                        value={street}
-                        error={fieldErrors.street}
-                        onChange={(e) => setStreet(e.target.value)}
-                        placeholder="Av. Presidente Masaryk 410"
-                      />
-                    </div>
-                    <Input
-                      label={locale === "es" ? "Ciudad" : "City"}
-                      value={city}
-                      error={fieldErrors.city}
-                      onChange={(e) => setCity(e.target.value)}
-                    />
-                    <Input
-                      label={locale === "es" ? "Estado / Provincia" : "State"}
-                      value={stateName}
-                      error={fieldErrors.state}
-                      onChange={(e) => setStateName(e.target.value)}
-                    />
-                    <Input
-                      label={t.store.postalCode}
-                      value={postalCode}
-                      error={fieldErrors.postalCode}
-                      onChange={(e) => setPostalCode(e.target.value)}
-                      placeholder="06700"
-                    />
                     <Input
                       label={locale === "es" ? "Teléfono" : "Phone"}
                       type="tel"
@@ -447,14 +490,198 @@ export default function CheckoutPage() {
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+52 55 1234 5678"
                     />
-                    <div className="sm:col-span-2">
-                      <Input
-                        label={locale === "es" ? "País" : "Country"}
-                        value={country}
-                        error={fieldErrors.country}
-                        onChange={(e) => setCountry(e.target.value)}
-                      />
+
+                    {/* Country Select */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
+                        {locale === "es" ? "País" : "Country"}
+                      </label>
+                      <select
+                        value={countryCode}
+                        onChange={(e) =>
+                          handleCountryChange(e.target.value as SupportedCountry)
+                        }
+                        className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917] focus:border-[#C67D53] focus:outline-none"
+                      >
+                        <option value="MX">México</option>
+                        <option value="US">United States</option>
+                      </select>
                     </div>
+
+                    {/* State Select */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
+                        {locale === "es" ? "Estado" : "State"}
+                      </label>
+                      <select
+                        value={stateName}
+                        onChange={(e) => handleStateChange(e.target.value)}
+                        className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917] focus:border-[#C67D53] focus:outline-none"
+                      >
+                        {currentGeo.states.map((st) => (
+                          <option key={st.name} value={st.name}>
+                            {st.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* City Select */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
+                        {locale === "es" ? "Ciudad / Alcaldía" : "City"}
+                      </label>
+                      <select
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917] focus:border-[#C67D53] focus:outline-none"
+                      >
+                        {currentStateObj.cities.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Postal Code with Free Zippopotam verification */}
+                    <div>
+                      <Input
+                        label={t.store.postalCode}
+                        value={postalCode}
+                        error={fieldErrors.postalCode}
+                        onChange={(e) => handlePostalCodeChange(e.target.value)}
+                        placeholder={currentGeo.zipPlaceholder}
+                      />
+                      {zipHint && (
+                        <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                          <Check className="h-3 w-3" />
+                          {zipHint}
+                        </p>
+                      )}
+                    </div>
+
+                    <Input
+                      label={
+                        locale === "es" ? "Calle y número" : "Street & Number"
+                      }
+                      value={street}
+                      error={fieldErrors.street}
+                      onChange={(e) => setStreet(e.target.value)}
+                      placeholder="Av. Presidente Masaryk 410"
+                    />
+                  </div>
+
+                  {/* Billing Address Checkbox */}
+                  <div className="mt-6 border-t border-[#E7E2DA] pt-5">
+                    <label className="flex items-center gap-3 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={sameAsShipping}
+                        onChange={(e) => setSameAsShipping(e.target.checked)}
+                        className="h-4 w-4 accent-[#C67D53] rounded cursor-pointer"
+                      />
+                      <span className="text-xs font-medium text-[#1C1917]">
+                        {locale === "es"
+                          ? "Usar la misma dirección de envío para facturación"
+                          : "Billing address is the same as shipping address"}
+                      </span>
+                    </label>
+
+                    <AnimatePresence>
+                      {!sameAsShipping && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          exit={{ opacity: 0, height: 0 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="mt-4 grid grid-cols-1 gap-4 rounded-2xl border border-[#E7E2DA] bg-[#FAF8F5] p-4 sm:grid-cols-2">
+                            <div className="flex flex-col gap-1.5">
+                              <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
+                                {locale === "es"
+                                  ? "País (Facturación)"
+                                  : "Billing Country"}
+                              </label>
+                              <select
+                                value={billingCountry}
+                                onChange={(e) =>
+                                  handleBillingCountryChange(
+                                    e.target.value as SupportedCountry
+                                  )
+                                }
+                                className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917]"
+                              >
+                                <option value="MX">México</option>
+                                <option value="US">United States</option>
+                              </select>
+                            </div>
+                            <div className="flex flex-col gap-1.5">
+                              <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
+                                {locale === "es" ? "Estado" : "State"}
+                              </label>
+                              <select
+                                value={billingState}
+                                onChange={(e) =>
+                                  handleBillingStateChange(e.target.value)
+                                }
+                                className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917]"
+                              >
+                                {billingGeo.states.map((st) => (
+                                  <option key={st.name} value={st.name}>
+                                    {st.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div className="flex flex-col gap-1.5">
+                              <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
+                                {locale === "es" ? "Ciudad" : "City"}
+                              </label>
+                              <select
+                                value={billingCity}
+                                onChange={(e) => setBillingCity(e.target.value)}
+                                className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917]"
+                              >
+                                {billingStateObj.cities.map((c) => (
+                                  <option key={c} value={c}>
+                                    {c}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <Input
+                              label={t.store.postalCode}
+                              value={billingZip}
+                              error={fieldErrors.billingZip}
+                              onChange={(e) => setBillingZip(e.target.value)}
+                              placeholder={billingGeo.zipPlaceholder}
+                            />
+                            <Input
+                              label={
+                                locale === "es"
+                                  ? "Dirección fiscal"
+                                  : "Billing Street"
+                              }
+                              value={billingStreet}
+                              error={fieldErrors.billingStreet}
+                              onChange={(e) => setBillingStreet(e.target.value)}
+                            />
+                            <Input
+                              label={
+                                locale === "es"
+                                  ? "RFC / Tax ID (opcional)"
+                                  : "Tax ID (optional)"
+                              }
+                              value={taxId}
+                              onChange={(e) =>
+                                setTaxId(e.target.value.toUpperCase())
+                              }
+                            />
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 </div>
 
@@ -468,7 +695,11 @@ export default function CheckoutPage() {
                     {(
                       [
                         { id: "CARD", label: t.checkout.card, icon: CreditCard },
-                        { id: "TRANSFER", label: t.checkout.transfer, icon: Landmark },
+                        {
+                          id: "TRANSFER",
+                          label: t.checkout.transfer,
+                          icon: Landmark,
+                        },
                         { id: "COD", label: t.checkout.cod, icon: Banknote },
                       ] as const
                     ).map((method) => {
@@ -500,14 +731,15 @@ export default function CheckoutPage() {
                     })}
                   </div>
 
-                  {/* Interactive 3D Card Gateway */}
                   {paymentMethod === "CARD" && (
                     <div className="mt-6 space-y-6">
-                      {/* 3D Animated Card */}
                       <div className="mx-auto max-w-sm perspective-[1000px]">
                         <motion.div
                           animate={{ rotateY: isCvvFocused ? 180 : 0 }}
-                          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                          transition={{
+                            duration: 0.55,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
                           className="relative h-48 w-full rounded-2xl bg-gradient-to-br from-[#1C1917] via-[#2C2623] to-[#C67D53]/80 p-6 text-[#FAF8F5] shadow-xl"
                           style={{ transformStyle: "preserve-3d" }}
                         >
@@ -519,11 +751,9 @@ export default function CheckoutPage() {
                                   {detectCardBrand(cardNumber)}
                                 </span>
                               </div>
-
                               <p className="font-mono text-lg sm:text-xl tracking-[0.18em]">
                                 {cardNumber || "•••• •••• •••• ••••"}
                               </p>
-
                               <div className="flex items-end justify-between text-xs">
                                 <div>
                                   <p className="text-[9px] uppercase tracking-widest text-[#E7E2DA]/60">
@@ -568,7 +798,11 @@ export default function CheckoutPage() {
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="sm:col-span-2">
                           <Input
-                            label={locale === "es" ? "Nombre en la tarjeta" : "Cardholder Name"}
+                            label={
+                              locale === "es"
+                                ? "Nombre en la tarjeta"
+                                : "Cardholder Name"
+                            }
                             value={cardHolder}
                             error={fieldErrors.cardHolder}
                             onChange={(e) =>
@@ -579,7 +813,11 @@ export default function CheckoutPage() {
                         </div>
                         <div className="sm:col-span-2">
                           <Input
-                            label={locale === "es" ? "Número de tarjeta" : "Card Number"}
+                            label={
+                              locale === "es"
+                                ? "Número de tarjeta"
+                                : "Card Number"
+                            }
                             value={cardNumber}
                             error={fieldErrors.cardNumber}
                             onChange={(e) =>
@@ -590,7 +828,11 @@ export default function CheckoutPage() {
                           />
                         </div>
                         <Input
-                          label={locale === "es" ? "Vencimiento (MM/AA)" : "Expiry (MM/YY)"}
+                          label={
+                            locale === "es"
+                              ? "Vencimiento (MM/AA)"
+                              : "Expiry (MM/YY)"
+                          }
                           value={cardExpiry}
                           error={fieldErrors.cardExpiry}
                           onChange={(e) =>
@@ -607,7 +849,9 @@ export default function CheckoutPage() {
                           onFocus={() => setIsCvvFocused(true)}
                           onBlur={() => setIsCvvFocused(false)}
                           onChange={(e) =>
-                            setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))
+                            setCardCvv(
+                              e.target.value.replace(/\D/g, "").slice(0, 4)
+                            )
                           }
                           placeholder="123"
                         />
@@ -615,7 +859,6 @@ export default function CheckoutPage() {
                     </div>
                   )}
 
-                  {/* Bank Transfer Info */}
                   {paymentMethod === "TRANSFER" && (
                     <div className="mt-6 rounded-2xl border border-[#E7E2DA] bg-[#FAF8F5] p-5 space-y-3 text-xs">
                       <p className="font-semibold uppercase tracking-wider text-[#C67D53]">
@@ -642,7 +885,6 @@ export default function CheckoutPage() {
                     </div>
                   )}
 
-                  {/* Cash on Delivery Info */}
                   {paymentMethod === "COD" && (
                     <div className="mt-6 rounded-2xl border border-[#E7E2DA] bg-[#FAF8F5] p-5 text-xs text-[#78716C]">
                       {locale === "es"
@@ -671,7 +913,9 @@ export default function CheckoutPage() {
                             src={item.variant?.image || item.product.images[0]}
                             alt={localize(item.product.name)}
                             fill
-                            unoptimized={(item.variant?.image || item.product.images[0]).startsWith("data:")}
+                            unoptimized={(
+                              item.variant?.image || item.product.images[0]
+                            ).startsWith("data:")}
                             sizes="56px"
                             className="object-cover"
                           />
