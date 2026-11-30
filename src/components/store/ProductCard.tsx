@@ -65,6 +65,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             src={primaryImage}
             alt={localize(product.name)}
             fill
+            unoptimized={primaryImage.startsWith("data:")}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
             className={cn(
               "object-cover transition-all duration-500 ease-out group-hover:scale-105",

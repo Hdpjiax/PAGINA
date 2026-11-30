@@ -2,13 +2,58 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { X } from "lucide-react";
 import { useTranslation } from "@/i18n/useTranslation";
 import { Button } from "@/components/ui/Button";
+
+type FooterTopicKey =
+  | "about"
+  | "showrooms"
+  | "sustainability"
+  | "care"
+  | "shippingPolicy"
+  | "returns"
+  | "faq";
+
+const TOPIC_CONTENT: Record<
+  FooterTopicKey,
+  { es: string; en: string }
+> = {
+  about: {
+    es: "Atelier Home nace con la convicción de democratizar la arquitectura interior editorial: colaboramos con talleres europeos y artesanos locales para crear piezas duraderas.",
+    en: "Atelier Home was founded to make editorial interior architecture accessible: we partner with European workshops and local artisans to craft heirloom-grade pieces.",
+  },
+  showrooms: {
+    es: "Visita nuestras galerías en Ciudad de México (Polanco), Madrid (Salamanca) y Nueva York (SoHo) de martes a domingo.",
+    en: "Visit our galleries in Mexico City (Polanco), Madrid (Salamanca), and New York (SoHo) Tuesday through Sunday.",
+  },
+  sustainability: {
+    es: "El 100% de nuestras maderas cuentan con certificación FSC, y nuestros linos belgas y lanas vírgenes son teñidos sin químicos agresivos.",
+    en: "100% of our timber is FSC-certified, and our Belgian linens and virgin wools are dyed without harsh chemicals.",
+  },
+  care: {
+    es: "Limpia la madera con paño seco de microfibra y evita la exposición solar directa prolongada. El travertino sellado requiere únicamente jabón neutro.",
+    en: "Dust solid timber with a dry microfiber cloth and avoid prolonged direct sunlight. Sealed travertine requires only pH-neutral soap.",
+  },
+  shippingPolicy: {
+    es: "Envío White-Glove gratuito en órdenes mayores a $1,200 USD. Entrega estimada de 4 a 7 días hábiles con desembalaje y armado en tu habitación.",
+    en: "Complimentary White-Glove delivery on orders over $1,200 USD. Estimated 4–7 business days with in-room placement and assembly.",
+  },
+  returns: {
+    es: "Disfruta de 30 días de prueba en casa. Si la pieza no armoniza con tu espacio, coordinamos la recolección sin complicaciones.",
+    en: "Enjoy a 30-day home trial. If a piece doesn't harmonize with your space, we coordinate effortless pickup.",
+  },
+  faq: {
+    es: "¿Aceptan pedidos personalizados? Sí, contáctanos para medidas especiales o tapizados bajo pedido. Todas las piezas incluyen garantía estructural de 5 años.",
+    en: "Do you accept custom orders? Yes, reach out for bespoke dimensions or upholstery. Every piece includes a 5-year structural warranty.",
+  },
+};
 
 export function Footer() {
   const { t, locale, setLocale } = useTranslation();
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+  const [activeTopic, setActiveTopic] = useState<FooterTopicKey | null>(null);
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,26 +146,19 @@ export function Footer() {
                 {t.footer.company}
               </h4>
               <ul className="mt-4 space-y-2.5 text-sm text-[#E7E2DA]/85">
-                <li>
-                  <span className="cursor-pointer hover:text-[#C67D53] transition-colors">
-                    {t.footer.about}
-                  </span>
-                </li>
-                <li>
-                  <span className="cursor-pointer hover:text-[#C67D53] transition-colors">
-                    {t.footer.showrooms}
-                  </span>
-                </li>
-                <li>
-                  <span className="cursor-pointer hover:text-[#C67D53] transition-colors">
-                    {t.footer.sustainability}
-                  </span>
-                </li>
-                <li>
-                  <span className="cursor-pointer hover:text-[#C67D53] transition-colors">
-                    {t.footer.care}
-                  </span>
-                </li>
+                {(["about", "showrooms", "sustainability", "care"] as const).map(
+                  (key) => (
+                    <li key={key}>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTopic(key)}
+                        className="cursor-pointer hover:text-[#C67D53] transition-colors text-left"
+                      >
+                        {t.footer[key]}
+                      </button>
+                    </li>
+                  )
+                )}
               </ul>
             </div>
 
@@ -129,21 +167,17 @@ export function Footer() {
                 {t.footer.support}
               </h4>
               <ul className="mt-4 space-y-2.5 text-sm text-[#E7E2DA]/85">
-                <li>
-                  <span className="cursor-pointer hover:text-[#C67D53] transition-colors">
-                    {t.footer.shippingPolicy}
-                  </span>
-                </li>
-                <li>
-                  <span className="cursor-pointer hover:text-[#C67D53] transition-colors">
-                    {t.footer.returns}
-                  </span>
-                </li>
-                <li>
-                  <span className="cursor-pointer hover:text-[#C67D53] transition-colors">
-                    {t.footer.faq}
-                  </span>
-                </li>
+                {(["shippingPolicy", "returns", "faq"] as const).map((key) => (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTopic(key)}
+                      className="cursor-pointer hover:text-[#C67D53] transition-colors text-left"
+                    >
+                      {t.footer[key]}
+                    </button>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>
@@ -176,6 +210,39 @@ export function Footer() {
           </div>
         </div>
       </div>
+
+      {/* Editorial Topic Modal */}
+      {activeTopic && (
+        <div
+          onClick={() => setActiveTopic(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1917]/65 p-4 backdrop-blur-sm"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-md rounded-3xl border border-[#E7E2DA] bg-[#FAF8F5] p-6 sm:p-8 text-[#1C1917] shadow-2xl"
+          >
+            <button
+              type="button"
+              aria-label={t.nav.close}
+              onClick={() => setActiveTopic(null)}
+              className="absolute top-4 right-4 rounded-full p-2 text-[#78716C] hover:bg-[#E7E2DA] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C67D53]">
+              {t.brand.name}
+            </p>
+            <h3 className="mt-2 font-serif text-2xl font-medium">
+              {t.footer[activeTopic]}
+            </h3>
+            <p className="mt-3 text-sm leading-relaxed text-[#78716C]">
+              {TOPIC_CONTENT[activeTopic][locale]}
+            </p>
+          </div>
+        </div>
+      )}
     </footer>
   );
 }

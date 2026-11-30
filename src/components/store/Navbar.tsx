@@ -104,10 +104,10 @@ export function Navbar({ overHero = true }: NavbarProps) {
     <>
       <header
         className={cn(
-          "fixed top-0 left-0 right-0 z-40 transition-all duration-300",
+          "fixed left-0 right-0 z-40 transition-all duration-300",
           isTransparent
-            ? "bg-gradient-to-b from-[#1C1917]/55 to-transparent text-[#FAF8F5]"
-            : "bg-[#FAF8F5]/88 backdrop-blur-md border-b border-[#E7E2DA] text-[#1C1917] shadow-[0_4px_24px_-12px_rgba(28,25,23,0.12)]"
+            ? "top-9 bg-gradient-to-b from-[#1C1917]/55 to-transparent text-[#FAF8F5]"
+            : "top-0 bg-[#FAF8F5]/88 backdrop-blur-md border-b border-[#E7E2DA] text-[#1C1917] shadow-[0_4px_24px_-12px_rgba(28,25,23,0.12)]"
         )}
       >
         <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -394,8 +394,9 @@ export function Navbar({ overHero = true }: NavbarProps) {
                   </span>
                   <button
                     type="button"
+                    aria-label={t.nav.close}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="rounded-full p-2 text-[#1C1917] hover:bg-[#E7E2DA]"
+                    className="rounded-full p-2 text-[#1C1917] hover:bg-[#E7E2DA] cursor-pointer"
                   >
                     <X className="h-5 w-5" />
                   </button>
