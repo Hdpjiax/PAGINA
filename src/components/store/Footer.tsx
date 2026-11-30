@@ -5,6 +5,7 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import { useTranslation } from "@/i18n/useTranslation";
 import { Button } from "@/components/ui/Button";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 type FooterTopicKey =
   | "about"
@@ -68,11 +69,8 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
           {/* Brand + Newsletter */}
           <div className="lg:col-span-5">
-            <Link
-              href="/"
-              className="font-serif text-2xl tracking-[0.16em] uppercase font-semibold"
-            >
-              {t.brand.name}
+            <Link href="/" aria-label={t.brand.name}>
+              <BrandLogo tone="light" />
             </Link>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#E7E2DA]/75">
               {t.brand.description}

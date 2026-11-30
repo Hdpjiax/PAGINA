@@ -18,9 +18,29 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "ATELIER HOME | Arquitectura Cálida & Mobiliario Editorial",
+  title: {
+    default: "ATELIER HOME | Arquitectura Cálida & Mobiliario Editorial",
+    template: "%s | ATELIER HOME",
+  },
   description:
     "Plataforma e-commerce de mobiliario de lujo accesible. Diseño editorial en roble europeo, lino belga y travertino natural.",
+  keywords: [
+    "muebles de diseño",
+    "luxury furniture",
+    "roble europeo",
+    "lino belga",
+    "travertino",
+    "interior design",
+  ],
+  icons: {
+    icon: "/logo.svg",
+  },
+  openGraph: {
+    title: "ATELIER HOME | Arquitectura Cálida & Mobiliario Editorial",
+    description:
+      "Diseño editorial que convierte cada espacio en refugio. Lujo accesible con entrega directa.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

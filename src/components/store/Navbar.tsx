@@ -22,6 +22,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
 import { cn, formatPrice } from "@/lib/utils";
 import { useCatalogStore } from "@/store/useCatalogStore";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 interface NavbarProps {
   overHero?: boolean;
@@ -150,11 +151,8 @@ export function Navbar({ overHero = true }: NavbarProps) {
               <Menu className="h-5 w-5" />
             </button>
 
-            <Link
-              href="/"
-              className="font-serif text-xl sm:text-2xl tracking-[0.14em] font-semibold uppercase select-none"
-            >
-              {t.brand.name}
+            <Link href="/" aria-label={t.brand.name}>
+              <BrandLogo tone={isTransparent ? "light" : "dark"} />
             </Link>
           </div>
 
