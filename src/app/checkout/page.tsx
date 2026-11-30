@@ -22,6 +22,7 @@ import { useOrdersStore } from "@/store/useOrdersStore";
 import {
   GEO_DATA,
   isValidPostalCode,
+  lookupPostalCode,
   type SupportedCountry,
 } from "@/data/geoData";
 import type { PaymentMethod } from "@/types";
@@ -76,8 +77,9 @@ export default function CheckoutPage() {
     defaultAddr?.recipientName ?? currentUser?.fullName ?? ""
   );
   const [email, setEmail] = useState(currentUser?.email ?? "");
+  const [phoneCode, setPhoneCode] = useState("+52");
   const [phone, setPhone] = useState(
-    defaultAddr?.phone ?? currentUser?.phone ?? ""
+    (defaultAddr?.phone ?? currentUser?.phone ?? "").replace(/^\+\d+\s*/, "")
   );
   const [countryCode, setCountryCode] = useState<SupportedCountry>(
     defaultAddr?.country === "United States" ? "US" : "MX"
@@ -91,7 +93,10 @@ export default function CheckoutPage() {
       .cities[0]
   );
   const [postalCode, setPostalCode] = useState(defaultAddr?.postalCode ?? "");
+  const [zipLoading, setZipLoading] = useState(false);
   const [zipHint, setZipHint] = useState<string | null>(null);
+  const [availableColonias, setAvailableColonias] = useState<string[]>([]);
+  const [colonia, setColonia] = useState("Centro");
   const [street, setStreet] = useState(defaultAddr?.street ?? "");
 
   const [sameAsShipping, setSameAsShipping] = useState(true);
@@ -117,9 +122,12 @@ export default function CheckoutPage() {
 
   const handleCountryChange = (next: SupportedCountry) => {
     setCountryCode(next);
+    setPhoneCode(next === "US" ? "+1" : "+52");
     const firstState = GEO_DATA[next].states[0];
     setStateName(firstState.name);
     setCity(firstState.cities[0]);
+    setAvailableColonias([]);
+    setColonia("Centro");
     setZipHint(null);
   };
 
@@ -151,21 +159,15 @@ export default function CheckoutPage() {
     setZipHint(null);
     const clean = val.trim();
     if (/^\d{5}$/.test(clean)) {
-      try {
-        const res = await fetch(
-          `https://api.zippopotam.us/${countryCode.toLowerCase()}/${clean}`
-        );
-        if (res.ok) {
-          const data = (await res.json()) as {
-            places?: { "place name": string; state: string }[];
-          };
-          const place = data.places?.[0];
-          if (place) {
-            setZipHint(`${place["place name"]}, ${place.state}`);
-          }
-        }
-      } catch {
-        // Silent offline fallback
+      setZipLoading(true);
+      const res = await lookupPostalCode(clean, countryCode);
+      setZipLoading(false);
+      if (res) {
+        setStateName(res.state);
+        setCity(res.city);
+        setAvailableColonias(res.colonias);
+        if (res.colonias[0]) setColonia(res.colonias[0]);
+        setZipHint(`${res.colonias[0] ?? res.city}, ${res.state}`);
       }
     }
   };
@@ -271,12 +273,12 @@ export default function CheckoutPage() {
         shippingAddress: {
           label: defaultAddr?.label ?? "Envío",
           recipientName: recipientName.trim(),
-          street: street.trim(),
+          street: `${street.trim()}, Col. ${colonia}`,
           city,
           state: stateName,
           postalCode: postalCode.trim(),
           country: GEO_DATA[countryCode].name,
-          phone: phone.trim(),
+          phone: `${phoneCode} ${phone.trim()}`,
         },
         paymentMethod,
         items: orderItems,
@@ -370,17 +372,23 @@ export default function CheckoutPage() {
                   setRecipientName={setRecipientName}
                   email={email}
                   setEmail={setEmail}
+                  phoneCode={phoneCode}
+                  setPhoneCode={setPhoneCode}
                   phone={phone}
                   setPhone={setPhone}
                   countryCode={countryCode}
                   onCountryChange={handleCountryChange}
+                  postalCode={postalCode}
+                  onPostalCodeChange={handlePostalCodeChange}
+                  zipLoading={zipLoading}
+                  zipHint={zipHint}
                   stateName={stateName}
                   onStateChange={handleStateChange}
                   city={city}
                   setCity={setCity}
-                  postalCode={postalCode}
-                  onPostalCodeChange={handlePostalCodeChange}
-                  zipHint={zipHint}
+                  availableColonias={availableColonias}
+                  colonia={colonia}
+                  setColonia={setColonia}
                   street={street}
                   setStreet={setStreet}
                   sameAsShipping={sameAsShipping}
