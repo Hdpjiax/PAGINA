@@ -14,6 +14,7 @@ import { useCompareStore } from "@/store/useCompareStore";
 import { Badge } from "@/components/ui/Badge";
 import { MaterialSwatch } from "@/components/ui/MaterialSwatch";
 import { cn, formatPrice } from "@/lib/utils";
+import { useHydrated } from "@/hooks/useHydrated";
 
 interface ProductCardProps {
   product: Product;
@@ -22,12 +23,14 @@ interface ProductCardProps {
 
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const { locale, t, localize } = useTranslation();
+  const mounted = useHydrated();
   const openQuickView = useUIStore((s) => s.openQuickView);
   const toggleWishlist = useWishlistStore((s) => s.toggleWishlist);
-  const isWishlisted = useWishlistStore((s) => s.isWishlisted(product.id));
+  const rawIsWishlisted = useWishlistStore((s) => s.isWishlisted(product.id));
+  const isWishlisted = mounted && rawIsWishlisted;
   const compareIds = useCompareStore((s) => s.productIds);
   const toggleCompare = useCompareStore((s) => s.toggleCompare);
-  const isCompared = compareIds.includes(product.id);
+  const isCompared = mounted && compareIds.includes(product.id);
 
   const [selectedVariantId, setSelectedVariantId] = useState(
     product.variants[0]?.id ?? ""
