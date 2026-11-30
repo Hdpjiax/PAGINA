@@ -33,14 +33,20 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
     product.variants[0]?.id ?? ""
   );
   const [isHovered, setIsHovered] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
   const selectedVariant =
     product.variants.find((v) => v.id === selectedVariantId) ??
     product.variants[0];
 
-  const primaryImage = selectedVariant?.image || product.images[0];
-  const secondaryImage =
-    product.images.find((img) => img !== primaryImage) || product.images[0];
+  const FALLBACK_IMG =
+    "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1000&q=85";
+  const primaryImage = imgError
+    ? FALLBACK_IMG
+    : selectedVariant?.image || product.images[0] || FALLBACK_IMG;
+  const secondaryImage = imgError
+    ? FALLBACK_IMG
+    : product.images.find((img) => img !== primaryImage) || primaryImage;
 
   const discountPct =
     product.compareAtPrice && product.compareAtPrice > product.price
@@ -76,6 +82,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             alt={localize(product.name)}
             fill
             unoptimized={primaryImage.startsWith("data:")}
+            onError={() => setImgError(true)}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
             className={cn(
               "object-cover transition-all duration-500 ease-out group-hover:scale-105",

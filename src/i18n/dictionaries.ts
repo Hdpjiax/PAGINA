@@ -259,6 +259,14 @@ export const dictionaries = {
         onSaleChip: "En oferta",
         resetFilters: "Restablecer filtros",
       },
+      lookbook: {
+        eyebrow: "LOOKBOOK 2026",
+        title: "Ambientes Curados por el Estudio",
+        subtitle:
+          "Explora combinaciones completas listas para habitar y agrégalas en un clic.",
+        addRoom: "Agregar ambiente completo",
+        addedToast: "piezas del ambiente agregadas a tu bolsa",
+      },
     },
     components: {
       dimensionsDiagram: {
@@ -268,6 +276,16 @@ export const dictionaries = {
       },
       recentlyViewed: {
         title: "Vistos Recientemente",
+      },
+      reviews: {
+        title: "Reseñas de Clientes",
+        reviewAs: "Publicar reseña como",
+        placeholder:
+          "Comparte tu experiencia con los materiales y acabado...",
+        submit: "Publicar Reseña",
+        signInPrompt:
+          "Inicia sesión para compartir tu reseña sobre esta pieza.",
+        thanksToast: "¡Gracias por tu reseña!",
       },
       compare: {
         title: "Comparador de Muebles",
@@ -545,6 +563,14 @@ export const dictionaries = {
         onSaleChip: "On sale",
         resetFilters: "Reset filters",
       },
+      lookbook: {
+        eyebrow: "LOOKBOOK 2026",
+        title: "Studio-Curated Interiors",
+        subtitle:
+          "Explore complete living compositions and add individual pieces or the entire room.",
+        addRoom: "Add Entire Room",
+        addedToast: "room pieces added to your bag",
+      },
     },
     components: {
       dimensionsDiagram: {
@@ -554,6 +580,14 @@ export const dictionaries = {
       },
       recentlyViewed: {
         title: "Recently Viewed",
+      },
+      reviews: {
+        title: "Client Reviews",
+        reviewAs: "Review as",
+        placeholder: "Share your experience with materials and finish...",
+        submit: "Submit Review",
+        signInPrompt: "Sign in to share your review for this piece.",
+        thanksToast: "Thank you for your review!",
       },
       compare: {
         title: "Furniture Comparison",

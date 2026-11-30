@@ -68,11 +68,7 @@ export default function LookbookPage() {
       }
     }
     if (added > 0) {
-      toast.success(
-        locale === "es"
-          ? `${added} piezas del ambiente agregadas a tu bolsa`
-          : `${added} room pieces added to your bag`
-      );
+      toast.success(`${added} ${t.pages.lookbook.addedToast}`);
       openCart();
     }
   };
@@ -94,18 +90,14 @@ export default function LookbookPage() {
             <div>
               <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-[#C67D53]">
                 <Sparkles className="h-3.5 w-3.5" />
-                LOOKBOOK 2026
+                {t.pages.lookbook.eyebrow}
               </p>
               <h1 className="mt-2 font-serif text-4xl sm:text-5xl font-medium text-[#1C1917]">
-                {locale === "es"
-                  ? "Ambientes Curados por el Estudio"
-                  : "Studio-Curated Interiors"}
+                {t.pages.lookbook.title}
               </h1>
             </div>
             <p className="max-w-md text-sm text-[#78716C]">
-              {locale === "es"
-                ? "Explora combinaciones completas listas para habitar y agrégalas en un clic."
-                : "Explore complete living compositions and add individual pieces or the entire room."}
+              {t.pages.lookbook.subtitle}
             </p>
           </div>
         </div>
@@ -196,9 +188,7 @@ export default function LookbookPage() {
                   onClick={() => handleAddRoom(space.productIds)}
                 >
                   <ShoppingBag className="h-4 w-4" />
-                  {locale === "es"
-                    ? `Agregar ambiente completo (${formatPrice(bundleTotal, locale)})`
-                    : `Add Entire Room (${formatPrice(bundleTotal, locale)})`}
+                  {`${t.pages.lookbook.addRoom} (${formatPrice(bundleTotal, locale)})`}
                 </Button>
               </div>
             </motion.section>
