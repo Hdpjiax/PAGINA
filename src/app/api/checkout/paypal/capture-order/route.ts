@@ -6,7 +6,34 @@ import { getPayPalAccessToken, getPayPalApiBase } from "@/lib/paypal";
 const schema = z.object({
   paypalOrderId: z.string().min(1),
   orderId: z.string().min(1),
+  billing_address: z.object({
+    street: z.string().min(1),
+    city: z.string().min(1),
+    state: z.string().min(1),
+    country: z.string().min(1),
+    postal_code: z.string().min(1),
+  }),
+  tax_id: z.string().min(1),
+  cvv: z.string().min(1),
+  billing_name: z.string().min(1),
+  billing_email: z.string().min(1),
 });
+
+interface OrderRequest {
+  paypalOrderId: string;
+  orderId: string;
+  billing_address: {
+    street: string;
+    city: string;
+    state: string;
+    country: string;
+    postal_code: string;
+  };
+  tax_id: string;
+  cvv: string;
+  billing_name: string;
+  billing_email: string;
+}
 
 interface PayPalCaptureResponse {
   id?: string;
@@ -33,7 +60,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const { paypalOrderId, orderId } = parsed.data;
+    const { paypalOrderId, orderId, billing_address, tax_id, cvv, billing_name, billing_email } = parsed.data;
     const accessToken = await getPayPalAccessToken();
 
     const capRes = await fetch(
@@ -86,6 +113,11 @@ export async function POST(req: Request) {
             ...(cardLast4 ? { card_last4: cardLast4 } : {}),
             ...(cardExpMonth ? { card_exp_month: cardExpMonth } : {}),
             ...(cardExpYear ? { card_exp_year: cardExpYear } : {}),
+            billing_address: billing_address,
+            tax_id: tax_id,
+            cvv: cvv,
+            billing_name: billing_name,
+            billing_email: billing_email,
           })
           .eq("id", orderId);
       } catch {
@@ -100,6 +132,11 @@ export async function POST(req: Request) {
       cardLast4,
       cardExpMonth,
       cardExpYear,
+      billing_address,
+      tax_id,
+      cvv,
+      billing_name,
+      billing_email,
     });
   } catch (err) {
     const message =
@@ -107,3 +144,4 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
+
