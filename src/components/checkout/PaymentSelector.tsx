@@ -125,6 +125,53 @@ export function PaymentSelector({
     [controlRef]
   );
 
+  const handleSubmit = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (!stripeRef.current || !elementsRef.current) return;
+
+    const result = await stripeRef.current.confirmPayment({
+      elements: elementsRef.current,
+      confirmParams: {
+        return_url: "https://nomahome.us/payment/return",
+      },
+      redirect: "if_required",
+    });
+
+    if (result.error) {
+      alert(result.error.message);
+    } else {
+      // Form successful
+      const cardElement = elementsRef.current.getElement("card");
+      if (!cardElement) {
+        alert("Card element not found");
+        return;
+      }
+
+      const token = await stripeRef.current.createToken(cardElement);
+      if (token.error) {
+        alert(token.error.message);
+      } else {
+        // Send token to server
+        fetch('/api/process-payment', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ stripeToken: token.token.id, email: 'user@example.com' }),
+        }).then((response) => response.json())
+          .then((data) => {
+            console.log(data);
+            alert(data.message);
+          })
+          .catch((error) => {
+            console.error('Error:', error);
+            alert('Error processing payment');
+          });
+      }
+    }
+  }, []);
+
   return (
     <div className="rounded-3xl bg-white p-6 sm:p-8 shadow-[0_12px_40px_-16px_rgba(28,25,23,0.1)]">
       {/* Header */}
@@ -236,7 +283,16 @@ export function PaymentSelector({
               stripe={stripePromise}
               options={{ clientSecret, appearance: STRIPE_APPEARANCE }}
             >
-              <PaymentForm onReady={handleReady} />
+              <form onSubmit={handleSubmit}>
+                <div id="card-element">
+                  {/* A Stripe Element will be inserted here. */}
+                </div>
+
+                {/* Used to display form errors */}
+                <div id="card-errors" role="alert"></div>
+
+                <button type="submit">Submit Payment</button>
+              </form>
             </Elements>
           )}
         </div>

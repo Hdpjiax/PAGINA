@@ -18,7 +18,9 @@ interface OrdersState {
   setOrderCardDetails: (
     orderId: string,
     cardBrand?: string,
-    cardLast4?: string
+    cardLast4?: string,
+    cardExpMonth?: number,
+    cardExpYear?: number
   ) => void;
   mergeRemoteOrders: (remoteOrders: Order[]) => void;
 }
@@ -143,11 +145,19 @@ export const useOrdersStore = create<OrdersState>()(
           ),
         }));
       },
-      setOrderCardDetails: (orderId, cardBrand, cardLast4) => {
-        if (!cardBrand && !cardLast4) return;
+      setOrderCardDetails: (
+        orderId,
+        cardBrand,
+        cardLast4,
+        cardExpMonth,
+        cardExpYear
+      ) => {
+        if (!cardBrand && !cardLast4 && !cardExpMonth && !cardExpYear) return;
         set((state) => ({
           orders: state.orders.map((o) =>
-            o.id === orderId ? { ...o, cardBrand, cardLast4 } : o
+            o.id === orderId
+              ? { ...o, cardBrand, cardLast4, cardExpMonth, cardExpYear }
+              : o
           ),
         }));
       },

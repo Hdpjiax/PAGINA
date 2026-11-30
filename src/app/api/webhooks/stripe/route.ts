@@ -68,6 +68,8 @@ export async function POST(req: Request) {
             paid_at: new Date().toISOString(),
             ...(cardDetails.cardBrand ? { card_brand: cardDetails.cardBrand } : {}),
             ...(cardDetails.cardLast4 ? { card_last4: cardDetails.cardLast4 } : {}),
+            ...(cardDetails.cardExpMonth ? { card_exp_month: cardDetails.cardExpMonth } : {}),
+            ...(cardDetails.cardExpYear ? { card_exp_year: cardDetails.cardExpYear } : {}),
           })
           .eq("id", orderId);
       } catch {

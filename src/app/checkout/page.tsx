@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+
 import { useRouter } from "next/navigation";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
@@ -324,23 +325,23 @@ export default function CheckoutPage() {
 
     const billingAddress = sameAsShipping
       ? {
-          sameAsShipping: true,
-          street: `${street.trim()}, Col. ${colonia}`,
-          city,
-          state: stateName,
-          postalCode: postalCode.trim(),
-          country: GEO_DATA[countryCode].name,
-          taxId: taxId.trim() || undefined,
-        }
+        sameAsShipping: true,
+        street: `${street.trim()}, Col. ${colonia}`,
+        city,
+        state: stateName,
+        postalCode: postalCode.trim(),
+        country: GEO_DATA[countryCode].name,
+        taxId: taxId.trim() || undefined,
+      }
       : {
-          sameAsShipping: false,
-          street: billingStreet.trim(),
-          city: billingCity,
-          state: billingState,
-          postalCode: billingZip.trim(),
-          country: GEO_DATA[billingCountry].name,
-          taxId: taxId.trim() || undefined,
-        };
+        sameAsShipping: false,
+        street: billingStreet.trim(),
+        city: billingCity,
+        state: billingState,
+        postalCode: billingZip.trim(),
+        country: GEO_DATA[billingCountry].name,
+        taxId: taxId.trim() || undefined,
+      };
 
     const order = createOrder({
       userId: currentUser?.id ?? "guest",
@@ -397,12 +398,21 @@ export default function CheckoutPage() {
           const patchData = (await patchRes.json()) as {
             cardBrand?: string;
             cardLast4?: string;
+            cardExpMonth?: number;
+            cardExpYear?: number;
           };
-          if (patchData.cardBrand || patchData.cardLast4) {
+          if (
+            patchData.cardBrand ||
+            patchData.cardLast4 ||
+            patchData.cardExpMonth ||
+            patchData.cardExpYear
+          ) {
             setOrderCardDetails(
               order.id,
               patchData.cardBrand,
-              patchData.cardLast4
+              patchData.cardLast4,
+              patchData.cardExpMonth,
+              patchData.cardExpYear
             );
           }
         } catch {
@@ -436,8 +446,8 @@ export default function CheckoutPage() {
         err instanceof Error
           ? err.message
           : locale === "es"
-          ? "No se pudo completar el pago."
-          : "Could not complete payment."
+            ? "No se pudo completar el pago."
+            : "Could not complete payment."
       );
     }
   };

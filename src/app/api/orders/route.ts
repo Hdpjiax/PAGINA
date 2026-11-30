@@ -30,6 +30,8 @@ interface SupabaseOrderRow {
   stripe_payment_intent_id?: string | null;
   card_brand?: string | null;
   card_last4?: string | null;
+  card_exp_month?: number | null;
+  card_exp_year?: number | null;
   status: OrderStatus;
   created_at: string;
 }
@@ -73,6 +75,8 @@ export async function GET() {
       stripePaymentIntentId: row.stripe_payment_intent_id ?? undefined,
       cardBrand: row.card_brand ?? undefined,
       cardLast4: row.card_last4 ?? undefined,
+      cardExpMonth: row.card_exp_month ?? undefined,
+      cardExpYear: row.card_exp_year ?? undefined,
       status: row.status,
       createdAt: row.created_at,
     }));
@@ -113,6 +117,8 @@ export async function POST(req: Request) {
       stripe_payment_intent_id: order.stripePaymentIntentId ?? null,
       card_brand: order.cardBrand ?? null,
       card_last4: order.cardLast4 ?? null,
+      card_exp_month: order.cardExpMonth ?? null,
+      card_exp_year: order.cardExpYear ?? null,
       status: order.status,
       created_at: order.createdAt,
     };
@@ -167,6 +173,12 @@ export async function PATCH(req: Request) {
     }
     if (cardDetails.cardLast4) {
       updateData.card_last4 = cardDetails.cardLast4;
+    }
+    if (cardDetails.cardExpMonth) {
+      updateData.card_exp_month = cardDetails.cardExpMonth;
+    }
+    if (cardDetails.cardExpYear) {
+      updateData.card_exp_year = cardDetails.cardExpYear;
     }
 
     const { error } = await supabase

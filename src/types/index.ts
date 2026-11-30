@@ -136,6 +136,8 @@ export interface Order {
   stripePaymentIntentId?: string;
   cardBrand?: string;
   cardLast4?: string;
+  cardExpMonth?: number;
+  cardExpYear?: number;
   status: OrderStatus;
   createdAt: string;
 }

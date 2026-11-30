@@ -97,6 +97,8 @@ CREATE TABLE IF NOT EXISTS public.orders (
   stripe_payment_intent_id TEXT,
   card_brand TEXT,
   card_last4 TEXT,
+  card_exp_month INT,
+  card_exp_year INT,
   paid_at TIMESTAMPTZ,
   status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

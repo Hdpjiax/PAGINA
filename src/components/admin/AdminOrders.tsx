@@ -107,7 +107,11 @@ export function AdminOrders() {
                   <p className="text-[11px] font-normal text-[#78716C] tabular-nums">
                     Stripe · {order.currency ?? "USD"}
                     {order.cardLast4
-                      ? ` · ${(order.cardBrand ?? "Card").toUpperCase()} •••• ${order.cardLast4}`
+                      ? ` · ${(order.cardBrand ?? "Card").toUpperCase()} •••• ${order.cardLast4}${
+                          order.cardExpMonth && order.cardExpYear
+                            ? ` (${String(order.cardExpMonth).padStart(2, "0")}/${String(order.cardExpYear).slice(-2)})`
+                            : ""
+                        }`
                       : order.stripeSessionId
                       ? ` (${order.stripeSessionId.slice(0, 12)}…)`
                       : ""}
@@ -315,6 +319,9 @@ export function AdminOrders() {
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#1C1917] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#FAF8F5]">
                         {(selectedOrder.cardBrand ?? "CARD").toUpperCase()} ••••{" "}
                         {selectedOrder.cardLast4}
+                        {selectedOrder.cardExpMonth && selectedOrder.cardExpYear
+                          ? ` · Exp ${String(selectedOrder.cardExpMonth).padStart(2, "0")}/${String(selectedOrder.cardExpYear).slice(-2)}`
+                          : ""}
                       </span>
                     )}
                   </div>

@@ -22,9 +22,16 @@ export function toMinorUnits(amountUsd: number, currency: StripeCurrency): numbe
   return Math.max(0, Math.round(converted * 100));
 }
 
+export interface CardDetails {
+  cardBrand?: string;
+  cardLast4?: string;
+  cardExpMonth?: number;
+  cardExpYear?: number;
+}
+
 export async function getPaymentIntentCardDetails(
   paymentIntentId: string
-): Promise<{ cardBrand?: string; cardLast4?: string }> {
+): Promise<CardDetails> {
   const stripe = getStripeClient();
   if (!stripe || !paymentIntentId) return {};
 
@@ -41,6 +48,8 @@ export async function getPaymentIntentCardDetails(
       return {
         cardBrand: pm.card.brand ?? undefined,
         cardLast4: pm.card.last4 ?? undefined,
+        cardExpMonth: pm.card.exp_month ?? undefined,
+        cardExpYear: pm.card.exp_year ?? undefined,
       };
     }
 
@@ -53,6 +62,8 @@ export async function getPaymentIntentCardDetails(
       return {
         cardBrand: chargeCard.brand ?? undefined,
         cardLast4: chargeCard.last4 ?? undefined,
+        cardExpMonth: chargeCard.exp_month ?? undefined,
+        cardExpYear: chargeCard.exp_year ?? undefined,
       };
     }
   } catch {

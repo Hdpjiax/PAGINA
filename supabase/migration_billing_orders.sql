@@ -7,4 +7,6 @@ ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS stripe_payment_intent_id TEXT,
   ADD COLUMN IF NOT EXISTS card_brand TEXT,
   ADD COLUMN IF NOT EXISTS card_last4 TEXT,
+  ADD COLUMN IF NOT EXISTS card_exp_month INT,
+  ADD COLUMN IF NOT EXISTS card_exp_year INT,
   ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
