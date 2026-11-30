@@ -121,6 +121,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             whileTap={{ scale: 0.85 }}
             onClick={() => toggleWishlist(product.id)}
             aria-label={t.nav.wishlist}
+            suppressHydrationWarning
             className={cn(
               "flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition-colors cursor-pointer shadow-sm",
               isWishlisted
@@ -129,6 +130,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             )}
           >
             <Heart
+              suppressHydrationWarning
               className={cn("h-4 w-4", isWishlisted && "fill-current")}
             />
           </motion.button>
@@ -146,6 +148,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             }}
             aria-label={t.components.compare.add}
             title={t.components.compare.add}
+            suppressHydrationWarning
             className={cn(
               "flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition-colors cursor-pointer shadow-sm",
               isCompared
