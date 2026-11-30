@@ -119,22 +119,22 @@ export function Footer() {
               </h4>
               <ul className="mt-4 space-y-2.5 text-sm text-[#E7E2DA]/85">
                 <li>
-                  <Link href="/#collections" className="hover:text-[#C67D53] transition-colors">
+                  <Link href="/collections/living" className="hover:text-[#C67D53] transition-colors">
                     {t.categories.living}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#collections" className="hover:text-[#C67D53] transition-colors">
+                  <Link href="/collections/dining" className="hover:text-[#C67D53] transition-colors">
                     {t.categories.dining}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#collections" className="hover:text-[#C67D53] transition-colors">
+                  <Link href="/collections/bedroom" className="hover:text-[#C67D53] transition-colors">
                     {t.categories.bedroom}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#collections" className="hover:text-[#C67D53] transition-colors">
+                  <Link href="/collections/lighting" className="hover:text-[#C67D53] transition-colors">
                     {t.categories.lighting}
                   </Link>
                 </li>

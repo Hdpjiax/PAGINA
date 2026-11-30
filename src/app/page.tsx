@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   motion,
   AnimatePresence,
@@ -26,6 +27,7 @@ import { CategoryTabs } from "@/components/store/CategoryTabs";
 import { ProductCard } from "@/components/store/ProductCard";
 import { ShopTheRoom } from "@/components/store/ShopTheRoom";
 import { Button } from "@/components/ui/Button";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useTranslation } from "@/i18n/useTranslation";
 import { useCatalogStore } from "@/store/useCatalogStore";
 import { useUIStore } from "@/store/useUIStore";
@@ -40,11 +42,7 @@ export default function HomePage() {
   const products = useCatalogStore((s) => s.products);
   const activeCategory = useUIStore((s) => s.activeCategory);
 
-  const mounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false
-  );
+  const mounted = useHydrated();
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
@@ -218,13 +216,21 @@ export default function HomePage() {
               </p>
             </div>
 
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#78716C]">
-              {t.store.showing}{" "}
-              <span className="font-semibold text-[#1C1917]">
-                {mounted ? filteredProducts.length : 24}
-              </span>{" "}
-              {t.store.pieces}
-            </p>
+            <div className="flex items-center gap-4">
+              <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#78716C]">
+                {t.store.showing}{" "}
+                <span className="font-semibold text-[#1C1917]">
+                  {mounted ? filteredProducts.length : 24}
+                </span>{" "}
+                {t.store.pieces}
+              </p>
+              <Link
+                href={`/collections/${activeCategory}`}
+                className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C67D53] hover:underline"
+              >
+                {locale === "es" ? "Filtrar colección →" : "Filter collection →"}
+              </Link>
+            </div>
           </div>
 
           <CategoryTabs />

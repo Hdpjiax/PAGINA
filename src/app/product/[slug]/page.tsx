@@ -11,7 +11,6 @@ import {
   Layers,
   Minus,
   Plus,
-  Ruler,
   Star,
   Truck,
   ZoomIn,
@@ -19,6 +18,7 @@ import {
 import { Navbar } from "@/components/store/Navbar";
 import { Footer } from "@/components/store/Footer";
 import { ProductCard } from "@/components/store/ProductCard";
+import { DimensionsDiagram } from "@/components/store/DimensionsDiagram";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
@@ -370,20 +370,10 @@ function ProductDetailContent() {
               </button>
             </div>
 
-            {/* Technical Specs */}
-            <div className="mt-8 space-y-3 rounded-2xl border border-[#E7E2DA] bg-white/75 p-5 text-xs">
-              <div className="flex items-center gap-3">
-                <Ruler className="h-4 w-4 text-[#C67D53] shrink-0" />
-                <span className="font-semibold uppercase tracking-wider text-[#78716C]">
-                  {t.store.dimensions}:
-                </span>
-                <span className="font-medium text-[#1C1917]">
-                  {product.dimensions.heightCm} cm (H) ×{" "}
-                  {product.dimensions.widthCm} cm (W) ×{" "}
-                  {product.dimensions.depthCm} cm (D)
-                </span>
-              </div>
-              <div className="flex items-center gap-3">
+            {/* Technical Specs + Visual Dimensions Diagram */}
+            <div className="mt-8 space-y-3">
+              <DimensionsDiagram dimensions={product.dimensions} />
+              <div className="flex items-center gap-3 rounded-2xl border border-[#E7E2DA] bg-white/75 p-4 text-xs">
                 <Layers className="h-4 w-4 text-[#C67D53] shrink-0" />
                 <span className="font-semibold uppercase tracking-wider text-[#78716C]">
                   {t.store.materials}:

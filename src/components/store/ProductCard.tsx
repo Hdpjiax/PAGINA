@@ -10,6 +10,7 @@ import { useTranslation } from "@/i18n/useTranslation";
 import { useUIStore } from "@/store/useUIStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
 import { Badge } from "@/components/ui/Badge";
+import { MaterialSwatch } from "@/components/ui/MaterialSwatch";
 import { cn, formatPrice } from "@/lib/utils";
 
 interface ProductCardProps {
@@ -50,7 +51,11 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.25) }}
+      transition={{
+        duration: 0.4,
+        delay: Math.min(index * 0.04, 0.24),
+        ease: [0.22, 1, 0.36, 1],
+      }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       className="group flex flex-col"
@@ -156,28 +161,19 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           </span>
         </div>
 
-        {/* Real-time Swatches */}
+        {/* Real-time Textured Swatches */}
         {product.variants.length > 0 && (
-          <div className="mt-1 flex items-center gap-2">
-            {product.variants.map((variant) => {
-              const active = variant.id === selectedVariant?.id;
-              return (
-                <button
-                  key={variant.id}
-                  type="button"
-                  title={localize(variant.name)}
-                  aria-label={localize(variant.name)}
-                  onClick={() => setSelectedVariantId(variant.id)}
-                  className={cn(
-                    "h-4 w-4 rounded-full border transition-transform cursor-pointer",
-                    active
-                      ? "scale-110 ring-2 ring-[#1C1917] ring-offset-2 ring-offset-[#FAF8F5]"
-                      : "border-[#1C1917]/20 hover:scale-110"
-                  )}
-                  style={{ backgroundColor: variant.colorHex }}
-                />
-              );
-            })}
+          <div className="mt-1.5 flex items-center gap-2">
+            {product.variants.map((variant) => (
+              <MaterialSwatch
+                key={variant.id}
+                colorHex={variant.colorHex}
+                label={localize(variant.name)}
+                active={variant.id === selectedVariant?.id}
+                onClick={() => setSelectedVariantId(variant.id)}
+                size="sm"
+              />
+            ))}
           </div>
         )}
       </div>

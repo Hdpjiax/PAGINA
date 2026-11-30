@@ -7,7 +7,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
   Heart,
-  Ruler,
   Layers,
   Star,
   Check,
@@ -23,6 +22,7 @@ import { useCartStore } from "@/store/useCartStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { DimensionsDiagram } from "@/components/store/DimensionsDiagram";
 import { cn, formatPrice } from "@/lib/utils";
 
 export function QuickViewModal() {
@@ -250,19 +250,10 @@ function QuickViewContent({
                   {localize(product.description)}
                 </p>
 
-                {/* Dimensions & Materials */}
-                <div className="mt-5 grid grid-cols-1 gap-2.5 rounded-2xl border border-[#E7E2DA] bg-white/70 p-4 text-xs">
-                  <div className="flex items-center gap-2.5 text-[#1C1917]">
-                    <Ruler className="h-4 w-4 text-[#C67D53] shrink-0" />
-                    <span className="font-semibold uppercase tracking-wider text-[#78716C]">
-                      {t.store.dimensions}:
-                    </span>
-                    <span>
-                      {product.dimensions.heightCm} × {product.dimensions.widthCm} ×{" "}
-                      {product.dimensions.depthCm} cm
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2.5 text-[#1C1917]">
+                {/* Dimensions Diagram & Materials */}
+                <div className="mt-5 space-y-2.5">
+                  <DimensionsDiagram dimensions={product.dimensions} />
+                  <div className="flex items-center gap-2.5 rounded-2xl border border-[#E7E2DA] bg-white/70 px-4 py-3 text-xs text-[#1C1917]">
                     <Layers className="h-4 w-4 text-[#C67D53] shrink-0" />
                     <span className="font-semibold uppercase tracking-wider text-[#78716C]">
                       {t.store.materials}:

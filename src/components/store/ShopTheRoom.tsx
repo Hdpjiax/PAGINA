@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Image from "next/image";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
 import { Eye, Plus } from "lucide-react";
 import { ROOM_HOTSPOTS, SHOP_THE_ROOM_IMAGE } from "@/data/shopTheRoom";
 import { useCatalogStore } from "@/store/useCatalogStore";
@@ -18,6 +18,12 @@ export function ShopTheRoom() {
   const [activeHotspotId, setActiveHotspotId] = useState<string>(
     ROOM_HOTSPOTS[0]?.id ?? ""
   );
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ["start end", "end start"],
+  });
+  const imageScale = useTransform(scrollYProgress, [0, 0.5, 1], [1.06, 1, 1.04]);
 
   return (
     <section
@@ -38,14 +44,19 @@ export function ShopTheRoom() {
         </div>
       </div>
 
-      <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden rounded-3xl border border-[#E7E2DA] bg-[#E7E2DA] shadow-xl">
-        <Image
-          src={SHOP_THE_ROOM_IMAGE}
-          alt={t.store.shopRoomTitle}
-          fill
-          sizes="(max-width: 1280px) 100vw, 1280px"
-          className="object-cover"
-        />
+      <div
+        ref={containerRef}
+        className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden rounded-3xl border border-[#E7E2DA] bg-[#E7E2DA] shadow-xl"
+      >
+        <motion.div style={{ scale: imageScale }} className="absolute inset-0">
+          <Image
+            src={SHOP_THE_ROOM_IMAGE}
+            alt={t.store.shopRoomTitle}
+            fill
+            sizes="(max-width: 1280px) 100vw, 1280px"
+            className="object-cover"
+          />
+        </motion.div>
         <div className="absolute inset-0 bg-gradient-to-t from-[#1C1917]/35 via-transparent to-transparent pointer-events-none" />
 
         {ROOM_HOTSPOTS.map((spot) => {
