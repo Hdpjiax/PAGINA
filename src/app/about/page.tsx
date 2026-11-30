@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { useTranslation } from "@/i18n/useTranslation";
 
 export default function AboutPage() {
-  const { locale, t } = useTranslation();
+  const { t } = useTranslation();
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
@@ -24,14 +24,10 @@ export default function AboutPage() {
               {t.brand.name}
             </span>
             <h1 className="font-serif text-4xl sm:text-5xl font-medium leading-tight text-[#1C1917]">
-              {locale === "es"
-                ? "Arquitectura cálida pensada para habitarse."
-                : "Warm architecture crafted to be lived in."}
+              {t.pages.about.title}
             </h1>
             <p className="text-sm leading-relaxed text-[#78716C]">
-              {locale === "es"
-                ? "Atelier Home colabora directamente con ebanistas certificados FSC y tejedores de lino belga para acercar piezas de estética editorial sin los sobreprecios tradicionales de las galerías."
-                : "Atelier Home partners directly with FSC-certified joinery workshops and Belgian linen weavers to deliver editorial-grade furniture without traditional gallery markups."}
+              {t.pages.about.subtitle}
             </p>
             <div className="pt-2">
               <Link href="/collections/all">
@@ -46,7 +42,7 @@ export default function AboutPage() {
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border border-[#E7E2DA] lg:col-span-6">
             <Image
               src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1400&q=85"
-              alt="Atelier Home Studio"
+              alt={t.brand.name}
               fill
               sizes="(max-width: 1024px) 100vw, 50vw"
               className="object-cover"
@@ -55,29 +51,7 @@ export default function AboutPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {[
-            {
-              title: locale === "es" ? "Roble Europeo FSC" : "FSC European Oak",
-              desc:
-                locale === "es"
-                  ? "Maderas macizas secadas al horno con aceites vegetales mate."
-                  : "Kiln-dried solid hardwoods finished with matte botanical oils.",
-            },
-            {
-              title: locale === "es" ? "Lino Belga & Bouclé" : "Belgian Linen & Bouclé",
-              desc:
-                locale === "es"
-                  ? "Textiles de alto gramaje resistentes al uso cotidiano."
-                  : "Heavyweight, tactile weaves engineered for everyday living.",
-            },
-            {
-              title: locale === "es" ? "Showrooms" : "Showrooms",
-              desc:
-                locale === "es"
-                  ? "Ciudad de México (Polanco), Madrid (Salamanca) y Nueva York (SoHo)."
-                  : "Mexico City (Polanco), Madrid (Salamanca), and New York (SoHo).",
-            },
-          ].map((item) => (
+          {t.pages.about.pillars.map((item) => (
             <div
               key={item.title}
               className="rounded-3xl border border-[#E7E2DA] bg-white p-6 space-y-2"

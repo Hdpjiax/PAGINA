@@ -1,6 +1,7 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { useParams } from "next/navigation";
@@ -104,6 +105,19 @@ function ProductDetailContent() {
   // Shipping Estimator
   const [postalCode, setPostalCode] = useState("");
   const [shippingEstimate, setShippingEstimate] = useState<string | null>(null);
+  const [showStickyBar, setShowStickyBar] = useState(false);
+  const ctaRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = ctaRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setShowStickyBar(!entry.isIntersecting),
+      { threshold: 0 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   if (!product) return null;
 
@@ -322,7 +336,7 @@ function ProductDetailContent() {
             )}
 
             {/* Add to Bag Row */}
-            <div className="mt-8 flex items-center gap-3">
+            <div ref={ctaRef} className="mt-8 flex items-center gap-3">
               <div className="flex h-12 items-center rounded-full border border-[#E7E2DA] bg-white px-2">
                 <button
                   type="button"
@@ -486,6 +500,48 @@ function ProductDetailContent() {
       </main>
 
       <Footer />
+
+      {/* Mobile Sticky Quick-Buy Bar */}
+      <AnimatePresence>
+        {showStickyBar && (
+          <motion.div
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed bottom-0 inset-x-0 z-40 flex items-center justify-between gap-3 border-t border-[#E7E2DA] bg-[#FAF8F5]/95 px-4 py-3 backdrop-blur-md shadow-2xl md:hidden"
+          >
+            <div className="min-w-0">
+              <p className="truncate font-serif text-sm font-medium text-[#1C1917]">
+                {localize(product.name)}
+              </p>
+              <div className="flex items-center gap-2 text-xs">
+                <span className="font-semibold text-[#C67D53]">
+                  {formatPrice(product.price, locale)}
+                </span>
+                {selectedVariant && (
+                  <span className="inline-flex items-center gap-1 text-[#78716C]">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full border border-black/15"
+                      style={{ backgroundColor: selectedVariant.colorHex }}
+                    />
+                    {localize(selectedVariant.name)}
+                  </span>
+                )}
+              </div>
+            </div>
+            <Button
+              variant="terracotta"
+              size="sm"
+              disabled={stock === 0}
+              onClick={handleAddToCart}
+              className="shrink-0"
+            >
+              {t.store.addToCart}
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

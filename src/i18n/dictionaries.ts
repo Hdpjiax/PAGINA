@@ -180,6 +180,110 @@ export const dictionaries = {
       faq: "Preguntas Frecuentes",
       rights: "Todos los derechos reservados.",
     },
+    pages: {
+      notFound: {
+        eyebrow: "404 · ATELIER HOME",
+        title: "Espacio no encontrado",
+        subtitle:
+          "La pieza o colección que buscas fue movida o ya no está disponible. Explora nuestro catálogo completo.",
+        backHome: "Volver al Inicio",
+        browseCollections: "Ver Colecciones",
+      },
+      error: {
+        title: "Algo inesperado ocurrió",
+        subtitle: "Puedes reintentar cargar esta vista o regresar a la tienda.",
+        retry: "Reintentar",
+        goHome: "Ir al Inicio",
+      },
+      about: {
+        title: "Arquitectura cálida pensada para habitarse.",
+        subtitle:
+          "Atelier Home colabora directamente con ebanistas certificados FSC y tejedores de lino belga para acercar piezas de estética editorial sin los sobreprecios tradicionales de las galerías.",
+        pillars: [
+          {
+            title: "Roble Europeo FSC",
+            desc: "Maderas macizas secadas al horno con aceites vegetales mate.",
+          },
+          {
+            title: "Lino Belga & Bouclé",
+            desc: "Textiles de alto gramaje resistentes al uso cotidiano.",
+          },
+          {
+            title: "Showrooms",
+            desc: "Ciudad de México (Polanco), Madrid (Salamanca) y Nueva York (SoHo).",
+          },
+        ],
+      },
+      shipping: {
+        eyebrow: "ATELIER CLIENT CARE",
+        title: "Envíos White-Glove, Devoluciones y Garantía",
+        trackCta: "Rastrear Pedido",
+        browseCta: "Explorar Catálogo",
+        sections: [
+          {
+            title: "Entrega White-Glove en 4–7 días hábiles",
+            body: "Todas las órdenes superiores a $1,200 USD incluyen envío gratuito con desembalaje, armado en la habitación que elijas y retiro del empaque.",
+          },
+          {
+            title: "30 Días de Prueba en Casa",
+            body: "Si la proporción o el acabado no armoniza con tu espacio, coordinamos la recolección dentro de los primeros 30 días.",
+          },
+          {
+            title: "Garantía Estructural de 5 Años",
+            body: "Respaldamos los ensambles de madera maciza, herrajes de latón y estructuras internas ante cualquier defecto de fabricación.",
+          },
+        ],
+      },
+      track: {
+        title: "Rastrear Pedido",
+        subtitle:
+          "Ingresa tu folio (ej. ORD-2026-4108) y tu correo electrónico (ej. cliente@atelierhome.com).",
+        submit: "Consultar Estado",
+        notFound: "No encontramos un pedido con ese folio y correo.",
+        viewReceipt: "Ver Recibo Completo",
+      },
+      orderReceipt: {
+        notFound: "Orden no encontrada",
+        print: "Imprimir Recibo",
+      },
+      collections: {
+        filters: "Filtros",
+        reset: "Limpiar",
+        sortBy: "Ordenar por",
+        featured: "Destacados",
+        priceAsc: "Precio: Menor a Mayor",
+        priceDesc: "Precio: Mayor a Menor",
+        topRated: "Mejor Calificados",
+        maxPrice: "Precio máximo",
+        onSaleOnly: "Solo con descuento",
+        onSaleChip: "En oferta",
+        resetFilters: "Restablecer filtros",
+      },
+    },
+    components: {
+      dimensionsDiagram: {
+        title: "Diagrama Técnico (cm)",
+        widthShort: "Ancho",
+        depthShort: "Prof.",
+      },
+      recentlyViewed: {
+        title: "Vistos Recientemente",
+      },
+      compare: {
+        title: "Comparador de Muebles",
+        subtitle: "Compara hasta 3 piezas lado a lado antes de decidir.",
+        add: "Comparar",
+        added: "En comparador",
+        openBtn: "Comparar",
+        clear: "Limpiar",
+        empty: "Selecciona al menos 1 pieza para comparar.",
+        maxReached: "Puedes comparar máximo 3 piezas a la vez.",
+        price: "Precio",
+        dimensions: "Dimensiones",
+        materials: "Materiales",
+        rating: "Calificación",
+      },
+    },
   },
   en: {
     brand: {
@@ -361,6 +465,110 @@ export const dictionaries = {
       returns: "Returns",
       faq: "FAQ",
       rights: "All rights reserved.",
+    },
+    pages: {
+      notFound: {
+        eyebrow: "404 · ATELIER HOME",
+        title: "Space Not Found",
+        subtitle:
+          "The piece or collection you're looking for has moved or is no longer available. Explore our full catalog.",
+        backHome: "Back to Home",
+        browseCollections: "Browse Collections",
+      },
+      error: {
+        title: "Something unexpected happened",
+        subtitle: "You can retry loading this view or return to the storefront.",
+        retry: "Try Again",
+        goHome: "Go Home",
+      },
+      about: {
+        title: "Warm architecture crafted to be lived in.",
+        subtitle:
+          "Atelier Home partners directly with FSC-certified joinery workshops and Belgian linen weavers to deliver editorial-grade furniture without traditional gallery markups.",
+        pillars: [
+          {
+            title: "FSC European Oak",
+            desc: "Kiln-dried solid hardwoods finished with matte botanical oils.",
+          },
+          {
+            title: "Belgian Linen & Bouclé",
+            desc: "Heavyweight, tactile weaves engineered for everyday living.",
+          },
+          {
+            title: "Showrooms",
+            desc: "Mexico City (Polanco), Madrid (Salamanca), and New York (SoHo).",
+          },
+        ],
+      },
+      shipping: {
+        eyebrow: "ATELIER CLIENT CARE",
+        title: "White-Glove Delivery, Returns & Warranty",
+        trackCta: "Track Order",
+        browseCta: "Browse Catalog",
+        sections: [
+          {
+            title: "White-Glove Delivery in 4–7 Business Days",
+            body: "All orders over $1,200 USD include complimentary White-Glove delivery with in-room placement, assembly, and packaging removal.",
+          },
+          {
+            title: "30-Day Home Trial",
+            body: "If the proportion or finish doesn't harmonize with your room, we arrange effortless pickup within 30 days.",
+          },
+          {
+            title: "5-Year Structural Warranty",
+            body: "We stand behind our solid wood joinery, brass hardware, and internal frames against any manufacturing defect.",
+          },
+        ],
+      },
+      track: {
+        title: "Track Your Order",
+        subtitle:
+          "Enter your order number (e.g. ORD-2026-4108) and email (e.g. cliente@atelierhome.com).",
+        submit: "Track Order",
+        notFound: "No order matched that order number and email.",
+        viewReceipt: "View Full Receipt",
+      },
+      orderReceipt: {
+        notFound: "Order not found",
+        print: "Print Receipt",
+      },
+      collections: {
+        filters: "Filters",
+        reset: "Reset",
+        sortBy: "Sort by",
+        featured: "Featured",
+        priceAsc: "Price: Low to High",
+        priceDesc: "Price: High to Low",
+        topRated: "Top Rated",
+        maxPrice: "Max Price",
+        onSaleOnly: "On Sale Only",
+        onSaleChip: "On sale",
+        resetFilters: "Reset filters",
+      },
+    },
+    components: {
+      dimensionsDiagram: {
+        title: "Technical Dimensions (cm)",
+        widthShort: "W",
+        depthShort: "D",
+      },
+      recentlyViewed: {
+        title: "Recently Viewed",
+      },
+      compare: {
+        title: "Furniture Comparison",
+        subtitle: "Compare up to 3 pieces side-by-side before deciding.",
+        add: "Compare",
+        added: "Comparing",
+        openBtn: "Compare",
+        clear: "Clear",
+        empty: "Select at least 1 piece to compare.",
+        maxReached: "You can compare up to 3 pieces at once.",
+        price: "Price",
+        dimensions: "Dimensions",
+        materials: "Materials",
+        rating: "Rating",
+      },
     },
   },
 } as const;

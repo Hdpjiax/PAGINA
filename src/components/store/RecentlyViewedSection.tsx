@@ -14,7 +14,7 @@ interface RecentlyViewedSectionProps {
 export function RecentlyViewedSection({
   excludeProductId,
 }: RecentlyViewedSectionProps) {
-  const { locale } = useTranslation();
+  const { t } = useTranslation();
   const mounted = useHydrated();
   const productIds = useRecentlyViewedStore((s) => s.productIds);
   const products = useCatalogStore((s) => s.products);
@@ -32,7 +32,7 @@ export function RecentlyViewedSection({
   return (
     <section className="mt-20 border-t border-[#E7E2DA] pt-14">
       <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[#1C1917]">
-        {locale === "es" ? "Vistos Recientemente" : "Recently Viewed"}
+        {t.components.recentlyViewed.title}
       </h2>
       <div className="mt-8 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
         {recentProducts.map((item, idx) => (

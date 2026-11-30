@@ -9,14 +9,14 @@ interface DimensionsDiagramProps {
 }
 
 export function DimensionsDiagram({ dimensions }: DimensionsDiagramProps) {
-  const { locale } = useTranslation();
+  const { t } = useTranslation();
   const { heightCm, widthCm, depthCm } = dimensions;
 
   return (
     <div className="rounded-2xl border border-[#E7E2DA] bg-white/80 p-4">
       <div className="flex items-center justify-between mb-3">
         <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#78716C]">
-          {locale === "es" ? "Diagrama Técnico (cm)" : "Technical Dimensions (cm)"}
+          {t.components.dimensionsDiagram.title}
         </span>
         <span className="font-mono text-[11px] font-semibold text-[#1C1917]">
           {heightCm} × {widthCm} × {depthCm} cm
@@ -75,7 +75,7 @@ export function DimensionsDiagram({ dimensions }: DimensionsDiagramProps) {
             textAnchor="middle"
             className="fill-[#1C1917] text-[10px] font-mono font-semibold"
           >
-            {locale === "es" ? `Ancho ${widthCm}` : `W ${widthCm}`}
+            {`${t.components.dimensionsDiagram.widthShort} ${widthCm}`}
           </text>
 
           {/* Depth dimension line (top right) */}
@@ -86,7 +86,7 @@ export function DimensionsDiagram({ dimensions }: DimensionsDiagramProps) {
             textAnchor="start"
             className="fill-[#78716C] text-[10px] font-mono font-semibold"
           >
-            {locale === "es" ? `Prof. ${depthCm}` : `D ${depthCm}`}
+            {`${t.components.dimensionsDiagram.depthShort} ${depthCm}`}
           </text>
         </svg>
       </div>

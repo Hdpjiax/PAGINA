@@ -46,12 +46,10 @@ export default function TrackOrderPage() {
             <PackageCheck className="h-6 w-6" />
           </div>
           <h1 className="mt-4 font-serif text-3xl font-medium text-[#1C1917]">
-            {locale === "es" ? "Rastrear Pedido" : "Track Your Order"}
+            {t.pages.track.title}
           </h1>
           <p className="mt-1.5 text-xs text-[#78716C]">
-            {locale === "es"
-              ? "Ingresa tu folio (ej. ORD-2026-4108) y tu correo electrónico (ej. cliente@atelierhome.com)."
-              : "Enter your order number (e.g. ORD-2026-4108) and email (e.g. cliente@atelierhome.com)."}
+            {t.pages.track.subtitle}
           </p>
 
           <form onSubmit={handleSearch} className="mt-6 space-y-4">
@@ -72,15 +70,13 @@ export default function TrackOrderPage() {
             />
             <Button type="submit" variant="primary" size="lg" className="w-full">
               <Search className="h-4 w-4" />
-              {locale === "es" ? "Consultar Estado" : "Track Order"}
+              {t.pages.track.submit}
             </Button>
           </form>
 
           {searched && !foundOrder && (
             <p className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
-              {locale === "es"
-                ? "No encontramos un pedido con ese folio y correo."
-                : "No order matched that order number and email."}
+              {t.pages.track.notFound}
             </p>
           )}
 
@@ -99,7 +95,7 @@ export default function TrackOrderPage() {
               </p>
               <Link href={`/order/${foundOrder.id}`} className="inline-block pt-1">
                 <Button variant="outline" size="sm">
-                  {locale === "es" ? "Ver Recibo Completo" : "View Full Receipt"}
+                  {t.pages.track.viewReceipt}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </Link>

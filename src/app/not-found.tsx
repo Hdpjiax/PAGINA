@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { useTranslation } from "@/i18n/useTranslation";
 
 export default function NotFoundPage() {
-  const { locale } = useTranslation();
+  const { t } = useTranslation();
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
@@ -19,26 +19,24 @@ export default function NotFoundPage() {
           <Compass className="h-8 w-8" />
         </div>
         <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#C67D53]">
-          404 · ATELIER HOME
+          {t.pages.notFound.eyebrow}
         </p>
         <h1 className="mt-2 font-serif text-4xl sm:text-5xl font-medium text-[#1C1917]">
-          {locale === "es" ? "Espacio no encontrado" : "Space Not Found"}
+          {t.pages.notFound.title}
         </h1>
         <p className="mt-3 max-w-md text-sm leading-relaxed text-[#78716C]">
-          {locale === "es"
-            ? "La pieza o colección que buscas fue movida o ya no está disponible. Explora nuestro catálogo completo."
-            : "The piece or collection you're looking for has moved or is no longer available. Explore our full catalog."}
+          {t.pages.notFound.subtitle}
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link href="/">
             <Button variant="primary" size="lg">
               <ArrowLeft className="h-4 w-4" />
-              {locale === "es" ? "Volver al Inicio" : "Back to Home"}
+              {t.pages.notFound.backHome}
             </Button>
           </Link>
           <Link href="/collections/all">
             <Button variant="outline" size="lg">
-              {locale === "es" ? "Ver Colecciones" : "Browse Collections"}
+              {t.pages.notFound.browseCollections}
             </Button>
           </Link>
         </div>

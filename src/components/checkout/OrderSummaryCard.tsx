@@ -1,0 +1,124 @@
+"use client";
+
+import React from "react";
+import Image from "next/image";
+import { Lock } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { useTranslation } from "@/i18n/useTranslation";
+import { formatPrice } from "@/lib/utils";
+import type { Product, ProductVariant } from "@/types";
+
+interface ResolvedCartItem {
+  productId: string;
+  variantId: string;
+  quantity: number;
+  product: Product;
+  variant?: ProductVariant;
+}
+
+interface OrderSummaryCardProps {
+  items: ResolvedCartItem[];
+  subtotal: number;
+  discount: number;
+  shipping: number;
+  total: number;
+  couponCode: string | null;
+  isProcessing: boolean;
+}
+
+export function OrderSummaryCard({
+  items,
+  subtotal,
+  discount,
+  shipping,
+  total,
+  couponCode,
+  isProcessing,
+}: OrderSummaryCardProps) {
+  const { locale, t, localize } = useTranslation();
+
+  return (
+    <div className="sticky top-28 rounded-3xl border border-[#E7E2DA] bg-white p-6 sm:p-8 shadow-sm">
+      <h2 className="font-serif text-xl font-medium text-[#1C1917]">
+        {t.checkout.summaryTitle}
+      </h2>
+
+      <div className="mt-5 space-y-4 max-h-72 overflow-y-auto pr-1">
+        {items.map((item) => {
+          const img = item.variant?.image || item.product.images[0];
+          return (
+            <div
+              key={`${item.productId}-${item.variantId}`}
+              className="flex items-center gap-3"
+            >
+              <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-xl bg-[#E7E2DA]">
+                <Image
+                  src={img}
+                  alt={localize(item.product.name)}
+                  fill
+                  unoptimized={img.startsWith("data:")}
+                  sizes="56px"
+                  className="object-cover"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-[#1C1917]">
+                  {localize(item.product.name)}
+                </p>
+                <p className="text-xs text-[#78716C]">
+                  {item.variant ? localize(item.variant.name) : ""} ×{" "}
+                  {item.quantity}
+                </p>
+              </div>
+              <span className="text-sm font-semibold text-[#1C1917]">
+                {formatPrice(item.product.price * item.quantity, locale)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-6 space-y-2 border-t border-[#E7E2DA] pt-4 text-xs">
+        <div className="flex justify-between text-[#78716C]">
+          <span>{t.cart.subtotal}</span>
+          <span className="font-medium text-[#1C1917]">
+            {formatPrice(subtotal, locale)}
+          </span>
+        </div>
+        {discount > 0 && (
+          <div className="flex justify-between text-[#C67D53]">
+            <span>
+              {t.cart.discount} ({couponCode})
+            </span>
+            <span>-{formatPrice(discount, locale)}</span>
+          </div>
+        )}
+        <div className="flex justify-between text-[#78716C]">
+          <span>{t.cart.shipping}</span>
+          <span className="font-medium text-[#1C1917]">
+            {shipping === 0 ? t.cart.free : formatPrice(shipping, locale)}
+          </span>
+        </div>
+        <div className="flex justify-between border-t border-[#E7E2DA] pt-3 text-lg font-semibold text-[#1C1917]">
+          <span>{t.cart.total}</span>
+          <span>{formatPrice(total, locale)}</span>
+        </div>
+      </div>
+
+      <Button
+        type="submit"
+        variant="terracotta"
+        size="lg"
+        isLoading={isProcessing}
+        className="mt-6 w-full"
+      >
+        <Lock className="h-4 w-4" />
+        {isProcessing
+          ? locale === "es"
+            ? "Autorizando pago..."
+            : "Authorizing payment..."
+          : t.checkout.placeOrder}
+      </Button>
+    </div>
+  );
+}

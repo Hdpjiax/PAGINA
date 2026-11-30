@@ -64,11 +64,11 @@ function OrderReceiptContent() {
         {!mounted ? null : !order ? (
           <div className="rounded-3xl border border-[#E7E2DA] bg-white p-10 text-center">
             <h1 className="font-serif text-2xl text-[#1C1917]">
-              {locale === "es" ? "Orden no encontrada" : "Order not found"}
+              {t.pages.orderReceipt.notFound}
             </h1>
             <Link href="/track" className="mt-5 inline-block">
               <Button variant="primary" size="md">
-                {locale === "es" ? "Rastrear pedido" : "Track Order"}
+                {t.pages.track.title}
               </Button>
             </Link>
           </div>
@@ -88,7 +88,7 @@ function OrderReceiptContent() {
                 onClick={() => window.print()}
               >
                 <Printer className="h-3.5 w-3.5" />
-                {locale === "es" ? "Imprimir Recibo" : "Print Receipt"}
+                {t.pages.orderReceipt.print}
               </Button>
             </div>
 

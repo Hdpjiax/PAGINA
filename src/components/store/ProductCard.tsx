@@ -4,11 +4,13 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Eye, Heart, Star } from "lucide-react";
+import { Eye, Heart, Star, ArrowLeftRight } from "lucide-react";
+import { toast } from "sonner";
 import type { Product } from "@/types";
 import { useTranslation } from "@/i18n/useTranslation";
 import { useUIStore } from "@/store/useUIStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
+import { useCompareStore } from "@/store/useCompareStore";
 import { Badge } from "@/components/ui/Badge";
 import { MaterialSwatch } from "@/components/ui/MaterialSwatch";
 import { cn, formatPrice } from "@/lib/utils";
@@ -23,6 +25,9 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const openQuickView = useUIStore((s) => s.openQuickView);
   const toggleWishlist = useWishlistStore((s) => s.toggleWishlist);
   const isWishlisted = useWishlistStore((s) => s.isWishlisted(product.id));
+  const compareIds = useCompareStore((s) => s.productIds);
+  const toggleCompare = useCompareStore((s) => s.toggleCompare);
+  const isCompared = compareIds.includes(product.id);
 
   const [selectedVariantId, setSelectedVariantId] = useState(
     product.variants[0]?.id ?? ""
@@ -99,23 +104,48 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           {discountPct && <Badge variant="sale">-{discountPct}%</Badge>}
         </div>
 
-        {/* Wishlist Heart */}
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.85 }}
-          onClick={() => toggleWishlist(product.id)}
-          aria-label={t.nav.wishlist}
-          className={cn(
-            "absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition-colors cursor-pointer shadow-sm",
-            isWishlisted
-              ? "bg-[#C67D53] text-[#FAF8F5]"
-              : "bg-[#FAF8F5]/85 text-[#1C1917] hover:bg-white"
-          )}
-        >
-          <Heart
-            className={cn("h-4 w-4", isWishlisted && "fill-current")}
-          />
-        </motion.button>
+        {/* Wishlist & Compare Actions */}
+        <div className="absolute top-3 right-3 flex flex-col gap-2">
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.85 }}
+            onClick={() => toggleWishlist(product.id)}
+            aria-label={t.nav.wishlist}
+            className={cn(
+              "flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition-colors cursor-pointer shadow-sm",
+              isWishlisted
+                ? "bg-[#C67D53] text-[#FAF8F5]"
+                : "bg-[#FAF8F5]/85 text-[#1C1917] hover:bg-white"
+            )}
+          >
+            <Heart
+              className={cn("h-4 w-4", isWishlisted && "fill-current")}
+            />
+          </motion.button>
+
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.85 }}
+            onClick={() => {
+              const res = toggleCompare(product.id);
+              if (res === "max") {
+                toast.info(t.components.compare.maxReached);
+              } else if (res === "added") {
+                toast.success(t.components.compare.added);
+              }
+            }}
+            aria-label={t.components.compare.add}
+            title={t.components.compare.add}
+            className={cn(
+              "flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition-colors cursor-pointer shadow-sm",
+              isCompared
+                ? "bg-[#1C1917] text-[#FAF8F5]"
+                : "bg-[#FAF8F5]/85 text-[#1C1917] hover:bg-white"
+            )}
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+          </motion.button>
+        </div>
 
         {/* Floating Quick View Button (SHEIN conversion speed + Editorial finish) */}
         <div className="absolute inset-x-3 bottom-3 flex justify-center transition-all duration-300 sm:translate-y-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100">
