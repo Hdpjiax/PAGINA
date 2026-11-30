@@ -414,6 +414,7 @@ export function Navbar({ overHero = true }: NavbarProps) {
                             src={item.images[0]}
                             alt={localize(item.name)}
                             fill
+                            unoptimized={item.images[0]?.startsWith("data:")}
                             sizes="56px"
                             className="object-cover transition-transform duration-300 group-hover:scale-105"
                           />

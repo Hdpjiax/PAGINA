@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useParams } from "next/navigation";
@@ -19,6 +19,8 @@ import { Navbar } from "@/components/store/Navbar";
 import { Footer } from "@/components/store/Footer";
 import { ProductCard } from "@/components/store/ProductCard";
 import { DimensionsDiagram } from "@/components/store/DimensionsDiagram";
+import { RecentlyViewedSection } from "@/components/store/RecentlyViewedSection";
+import { useRecentlyViewedStore } from "@/store/useRecentlyViewedStore";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
@@ -80,11 +82,16 @@ function ProductDetailContent() {
   const openCart = useUIStore((s) => s.openCart);
   const toggleWishlist = useWishlistStore((s) => s.toggleWishlist);
   const wishlistIds = useWishlistStore((s) => s.productIds);
+  const recordView = useRecentlyViewedStore((s) => s.recordView);
 
   const product = useMemo(
     () => products.find((p) => p.slug === slug) ?? products[0],
     [products, slug]
   );
+
+  useEffect(() => {
+    if (product) recordView(product.id);
+  }, [product, recordView]);
 
   const [selectedVariantId, setSelectedVariantId] = useState(
     product?.variants[0]?.id ?? ""
@@ -474,6 +481,8 @@ function ProductDetailContent() {
             </div>
           </section>
         )}
+
+        <RecentlyViewedSection excludeProductId={product.id} />
       </main>
 
       <Footer />

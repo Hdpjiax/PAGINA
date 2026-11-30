@@ -20,8 +20,10 @@ import { useCatalogStore } from "@/store/useCatalogStore";
 import { useUIStore } from "@/store/useUIStore";
 import { useCartStore } from "@/store/useCartStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
+import { useRecentlyViewedStore } from "@/store/useRecentlyViewedStore";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { MaterialSwatch } from "@/components/ui/MaterialSwatch";
 import { DimensionsDiagram } from "@/components/store/DimensionsDiagram";
 import { cn, formatPrice } from "@/lib/utils";
 
@@ -34,8 +36,13 @@ export function QuickViewModal() {
   const addItem = useCartStore((s) => s.addItem);
   const toggleWishlist = useWishlistStore((s) => s.toggleWishlist);
   const wishlistIds = useWishlistStore((s) => s.productIds);
+  const recordView = useRecentlyViewedStore((s) => s.recordView);
 
   const product = products.find((p) => p.id === quickViewProductId) ?? null;
+
+  useEffect(() => {
+    if (product) recordView(product.id);
+  }, [product, recordView]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -273,30 +280,27 @@ function QuickViewContent({
                         {selectedVariant ? localize(selectedVariant.name) : ""}
                       </span>
                     </p>
-                    <div className="mt-2.5 flex flex-wrap gap-2.5">
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
                       {product.variants.map((variant) => {
                         const active = variant.id === selectedVariant?.id;
                         return (
-                          <button
-                            key={variant.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedVariantId(variant.id);
-                              setActiveImage(variant.image);
-                            }}
-                            className={cn(
-                              "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer",
-                              active
-                                ? "border-[#1C1917] bg-[#1C1917] text-[#FAF8F5]"
-                                : "border-[#E7E2DA] bg-white text-[#1C1917] hover:border-[#1C1917]/40"
-                            )}
-                          >
-                            <span
-                              className="h-3.5 w-3.5 rounded-full border border-black/15"
-                              style={{ backgroundColor: variant.colorHex }}
+                          <div key={variant.id} className="flex items-center gap-2">
+                            <MaterialSwatch
+                              colorHex={variant.colorHex}
+                              label={localize(variant.name)}
+                              active={active}
+                              onClick={() => {
+                                setSelectedVariantId(variant.id);
+                                setActiveImage(variant.image);
+                              }}
+                              size="md"
                             />
-                            {localize(variant.name)}
-                          </button>
+                            {active && (
+                              <span className="text-xs font-medium text-[#1C1917]">
+                                {localize(variant.name)}
+                              </span>
+                            )}
+                          </div>
                         );
                       })}
                     </div>
