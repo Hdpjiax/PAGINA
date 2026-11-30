@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import Image from "next/image";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -119,6 +120,18 @@ export function OrderSummaryCard({
             : "Authorizing payment..."
           : t.checkout.placeOrder}
       </Button>
+
+      <p className="mt-3 text-center text-[11px] leading-relaxed text-[#78716C]">
+        {t.checkout.legalPrefix}{" "}
+        <Link href="/terms" className="underline hover:text-[#1C1917]">
+          {t.footer.terms}
+        </Link>{" "}
+        {t.checkout.and}{" "}
+        <Link href="/privacy" className="underline hover:text-[#1C1917]">
+          {t.footer.privacy}
+        </Link>
+        .
+      </p>
     </div>
   );
 }

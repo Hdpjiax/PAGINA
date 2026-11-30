@@ -116,6 +116,8 @@ export const dictionaries = {
         "Hemos registrado tu orden con éxito. Puedes seguir su progreso desde tu cuenta.",
       orderNumber: "Folio de orden",
       viewOrders: "Ver Mis Pedidos",
+      legalPrefix: "Al confirmar aceptas nuestros",
+      and: "y",
     },
     account: {
       title: "Mi Cuenta",
@@ -178,6 +180,8 @@ export const dictionaries = {
       shippingPolicy: "Envíos y Entregas",
       returns: "Devoluciones",
       faq: "Preguntas Frecuentes",
+      privacy: "Privacidad",
+      terms: "Términos",
       rights: "Todos los derechos reservados.",
     },
     pages: {
@@ -279,6 +283,44 @@ export const dictionaries = {
         commentLabel: "Tu experiencia",
         publishBtn: "Publicar Reseña",
         allRatings: "Todas",
+      },
+      privacy: {
+        eyebrow: "LEGAL · PRIVACIDAD",
+        title: "Política de Privacidad",
+        updated: "Última actualización: Noviembre 2026",
+        sections: [
+          {
+            title: "1. Datos que recopilamos",
+            body: "Recopilamos únicamente la información necesaria para procesar tus pedidos White-Glove y gestionar tu cuenta: nombre completo, correo electrónico, teléfono de contacto y direcciones de entrega.",
+          },
+          {
+            title: "2. Uso de tu información",
+            body: "Tus datos se utilizan exclusivamente para coordinar entregas, emitir recibos de compra y personalizar tu experiencia de navegación. No enviamos correos de verificación ni spam promocional sin tu consentimiento.",
+          },
+          {
+            title: "3. Seguridad y almacenamiento",
+            body: "La información se resguarda mediante políticas Row Level Security (RLS) en PostgreSQL/Supabase o en almacenamiento local cifrado en tu navegador en modo demo.",
+          },
+        ],
+      },
+      terms: {
+        eyebrow: "LEGAL · TÉRMINOS",
+        title: "Términos y Condiciones",
+        updated: "Última actualización: Noviembre 2026",
+        sections: [
+          {
+            title: "1. Pedidos y disponibilidad",
+            body: "Todas las piezas mostradas reflejan inventario en tiempo real. Al confirmar un pedido se genera un folio único (ORD-2026-XXXX) y se reserva el stock correspondiente.",
+          },
+          {
+            title: "2. Envíos White-Glove y devoluciones",
+            body: "Las órdenes superiores a $1,200 USD incluyen entrega gratuita en habitación. Cuentas con 30 días de prueba en casa y garantía estructural de 5 años en maderas macizas.",
+          },
+          {
+            title: "3. Precios y cupones",
+            body: "Los precios están expresados en USD. Los códigos promocionales activos se validan automáticamente en el carrito antes de finalizar la compra.",
+          },
+        ],
       },
     },
     components: {
@@ -433,6 +475,8 @@ export const dictionaries = {
         "Your order has been placed successfully. Track its progress anytime from your account.",
       orderNumber: "Order number",
       viewOrders: "View My Orders",
+      legalPrefix: "By placing your order you agree to our",
+      and: "and",
     },
     account: {
       title: "My Account",
@@ -495,6 +539,8 @@ export const dictionaries = {
       shippingPolicy: "Shipping & Delivery",
       returns: "Returns",
       faq: "FAQ",
+      privacy: "Privacy",
+      terms: "Terms",
       rights: "All rights reserved.",
     },
     pages: {
@@ -596,6 +642,44 @@ export const dictionaries = {
         commentLabel: "Your experience",
         publishBtn: "Publish Review",
         allRatings: "All",
+      },
+      privacy: {
+        eyebrow: "LEGAL · PRIVACY",
+        title: "Privacy Policy",
+        updated: "Last updated: November 2026",
+        sections: [
+          {
+            title: "1. Information we collect",
+            body: "We collect only the details required to fulfill your White-Glove orders and manage your account: full name, email address, contact phone, and delivery addresses.",
+          },
+          {
+            title: "2. How we use your data",
+            body: "Your information is used strictly to coordinate deliveries, issue official order receipts, and tailor your shopping experience. We never send verification emails or unsolicited spam.",
+          },
+          {
+            title: "3. Security & storage",
+            body: "Data is protected via Row Level Security (RLS) policies in PostgreSQL/Supabase or stored locally in your browser in demo mode.",
+          },
+        ],
+      },
+      terms: {
+        eyebrow: "LEGAL · TERMS",
+        title: "Terms & Conditions",
+        updated: "Last updated: November 2026",
+        sections: [
+          {
+            title: "1. Orders & availability",
+            body: "All pieces reflect real-time inventory. Completing checkout generates a unique order number (ORD-2026-XXXX) and reserves your selected finish.",
+          },
+          {
+            title: "2. White-Glove delivery & returns",
+            body: "Orders over $1,200 USD include complimentary in-room delivery. Every purchase includes a 30-day home trial and a 5-year structural warranty on solid timber.",
+          },
+          {
+            title: "3. Pricing & promo codes",
+            body: "Prices are listed in USD. Active promo codes are validated automatically in your bag before checkout.",
+          },
+        ],
       },
     },
     components: {

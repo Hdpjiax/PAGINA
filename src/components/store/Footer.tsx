@@ -212,9 +212,17 @@ export function Footer() {
         </div>
 
         <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-xs text-[#E7E2DA]/60 sm:flex-row">
-          <p>
-            © 2026 {t.brand.name}. {t.footer.rights}
-          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <p>
+              © 2026 {t.brand.name}. {t.footer.rights}
+            </p>
+            <Link href="/privacy" className="hover:text-[#C67D53] transition-colors">
+              {t.footer.privacy}
+            </Link>
+            <Link href="/terms" className="hover:text-[#C67D53] transition-colors">
+              {t.footer.terms}
+            </Link>
+          </div>
           <div className="flex items-center gap-3">
             <button
               type="button"

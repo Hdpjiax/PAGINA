@@ -74,9 +74,9 @@ Authentication uses **Email + Password only** with immediate sign-in (no email v
 ## Deployment Guide (Vercel + Supabase)
 
 1. **Supabase Setup (Optional — runs offline-first with `localStorage` by default):**
-   - Create a new Supabase project and execute [`supabase/schema.sql`](supabase/schema.sql) in the SQL Editor.
+   - Create a new Supabase project and execute [`supabase/schema.sql`](supabase/schema.sql) followed by [`supabase/seed.sql`](supabase/seed.sql) in the SQL Editor.
    - In **Authentication → Providers → Email**, disable *"Confirm email"* to preserve instant zero-email sign-in.
-2. **Environment Variables on Vercel:**
+2. **Environment Variables on Vercel (copy from `.env.example`):**
    ```env
    NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
