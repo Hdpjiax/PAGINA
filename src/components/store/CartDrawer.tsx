@@ -272,14 +272,26 @@ export function CartDrawer() {
                                 </span>
                                 <button
                                   type="button"
-                                  onClick={() =>
+                                  disabled={
+                                    item.quantity >= (item.variant?.stock ?? 99)
+                                  }
+                                  onClick={() => {
+                                    const maxStock = item.variant?.stock ?? 99;
+                                    if (item.quantity >= maxStock) {
+                                      toast.info(
+                                        locale === "es"
+                                          ? `Stock máximo alcanzado (${maxStock})`
+                                          : `Max available stock reached (${maxStock})`
+                                      );
+                                      return;
+                                    }
                                     updateQuantity(
                                       item.productId,
                                       item.variantId,
                                       item.quantity + 1
-                                    )
-                                  }
-                                  className="p-1 text-[#78716C] hover:text-[#1C1917] cursor-pointer"
+                                    );
+                                  }}
+                                  className="p-1 text-[#78716C] hover:text-[#1C1917] disabled:opacity-30 cursor-pointer"
                                 >
                                   <Plus className="h-3 w-3" />
                                 </button>

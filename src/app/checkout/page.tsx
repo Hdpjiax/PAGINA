@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
@@ -82,6 +83,7 @@ function detectCardBrand(num: string): string {
 }
 
 export default function CheckoutPage() {
+  const router = useRouter();
   const { locale, t, localize } = useTranslation();
   const items = useCartStore((s) => s.items);
   const couponCode = useCartStore((s) => s.couponCode);
@@ -286,6 +288,9 @@ export default function CheckoutPage() {
         origin: { y: 0.6 },
         colors: ["#C67D53", "#1C1917", "#E7E2DA"],
       });
+
+      toast.success(t.checkout.orderSuccessTitle);
+      router.push(`/order/${order.id}`);
     }, 950);
   };
 

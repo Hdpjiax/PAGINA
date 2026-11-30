@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   DollarSign,
@@ -8,12 +8,16 @@ import {
   TrendingUp,
   Users,
   AlertTriangle,
+  RotateCcw,
 } from "lucide-react";
+import { toast } from "sonner";
 import { useTranslation } from "@/i18n/useTranslation";
 import { useOrdersStore } from "@/store/useOrdersStore";
 import { useCatalogStore } from "@/store/useCatalogStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { formatPrice } from "@/lib/utils";
 import type { CategorySlug } from "@/types";
 
@@ -21,7 +25,9 @@ export function AdminOverview() {
   const { locale, t, localize } = useTranslation();
   const orders = useOrdersStore((s) => s.orders);
   const products = useCatalogStore((s) => s.products);
+  const resetCatalog = useCatalogStore((s) => s.resetCatalog);
   const accounts = useAuthStore((s) => s.accounts);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   const stats = useMemo(() => {
     const validOrders = orders.filter((o) => o.status !== "CANCELLED");
@@ -212,6 +218,56 @@ export function AdminOverview() {
           </div>
         </div>
       </div>
+
+      {/* Restore Demo Catalog */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#E7E2DA] bg-white p-6">
+        <div>
+          <h3 className="font-serif text-lg font-medium text-[#1C1917]">
+            {locale === "es"
+              ? "Restaurar Catálogo y Datos Demo"
+              : "Restore Demo Catalog & Stock"}
+          </h3>
+          <p className="text-xs text-[#78716C]">
+            {locale === "es"
+              ? "Restablece las 24 piezas originales, categorías y niveles de inventario iniciales."
+              : "Resets the 24 seed pieces, categories, and initial stock levels."}
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setConfirmResetOpen(true)}
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          {locale === "es" ? "Restaurar Demo" : "Restore Demo"}
+        </Button>
+      </div>
+
+      <ConfirmDialog
+        open={confirmResetOpen}
+        title={
+          locale === "es"
+            ? "¿Restaurar catálogo inicial?"
+            : "Restore initial catalog?"
+        }
+        description={
+          locale === "es"
+            ? "Se restaurarán los 24 muebles semilla, categorías y stock original."
+            : "This will restore all 24 seed furniture pieces, categories, and original stock."
+        }
+        confirmLabel={locale === "es" ? "Restaurar" : "Restore"}
+        cancelLabel={t.admin.cancel}
+        onConfirm={() => {
+          resetCatalog();
+          setConfirmResetOpen(false);
+          toast.success(
+            locale === "es"
+              ? "Catálogo demo restaurado"
+              : "Demo catalog restored"
+          );
+        }}
+        onCancel={() => setConfirmResetOpen(false)}
+      />
     </div>
   );
 }
