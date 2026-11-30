@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ATELIER HOME — Editorial Luxury Furniture E-Commerce
+
+Bilingual (**ES / EN**) accessible-luxury furniture e-commerce platform combining the editorial architectural aesthetic of *Restoration Hardware / West Elm* with the fast conversion and Quick View experience of *SHEIN*.
+
+---
+
+## Tech Stack
+
+- **Framework:** Next.js 16 (App Router) + TypeScript
+- **Styling & Motion:** Tailwind CSS v4 + Framer Motion + Lucide React
+- **State Management:** Zustand (persisted Cart, Wishlist, Catalog, Orders, Auth, Promotions & Locale)
+- **Validation & UX:** Zod, Sonner (toasts), Canvas Confetti, HTML5 Canvas WebP Image Optimizer
+- **Database Schema:** PostgreSQL / Supabase SQL + RLS ready (`supabase/schema.sql`)
+
+---
+
+## Architecture
+
+```text
+src/
+├── app/
+│   ├── page.tsx                 # Video Hero, Marquee, Promo Banners, Category Grid, Shop the Room
+│   ├── product/[slug]/page.tsx  # Product Detail, Zoom Gallery, Shipping Estimator, Reviews
+│   ├── checkout/page.tsx        # Luxury 3D Card Payment Gateway, Strict Zod, Folio Generator
+│   ├── account/page.tsx         # Orders Tracking Bar, Profile, Addresses CRUD, Wishlist
+│   └── admin/page.tsx           # Protected Admin Studio (Overview, Products, Categories, Promotions, Orders, Users)
+├── components/
+│   ├── ui/                      # Design System (Button, Badge, Input, Skeleton)
+│   ├── store/                   # Navbar, AnnouncementBar, CartDrawer, AuthModal, QuickViewModal, ShopTheRoom, Footer
+│   └── admin/                   # AdminOverview, AdminProducts (WebP + Color-to-Photo), AdminCategories, AdminPromotions, AdminOrders, AdminUsers
+├── data/                        # 24-piece bilingual seed catalog, categories, Shop the Room hotspots
+├── i18n/                        # Complete ES / EN dictionary & useTranslation hook
+├── lib/                         # Utilities & Canvas WebP image compression + dominant color detector
+├── store/                       # Zustand stores
+└── types/                       # Strict TypeScript domain interfaces
+```
+
+---
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+# 1. Install dependencies
+npm install
+
+# 2. Run development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+
+# 3. Run lint & production build
+npm run lint
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open **http://localhost:3000** in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Demo Credentials (Zero-Email Instant Auth)
 
-## Learn More
+Authentication uses **Email + Password only** with immediate sign-in (no email verification or SMTP required).
 
-To learn more about Next.js, take a look at the following resources:
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **ADMIN** (`/admin`) | `admin@atelierhome.com` | `Admin1234!` |
+| **CUSTOMER** (`/account`) | `cliente@atelierhome.com` | `Cliente1234!` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Active Promo Codes
+- `HOGAR10` — 10% off storewide
+- `ATELIER15` — 15% off Autumn/Winter collection
+*(Additional codes, announcement bars, and campaign banners can be created live in **Admin Studio → Promociones**).*
