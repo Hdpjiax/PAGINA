@@ -83,5 +83,5 @@ ON CONFLICT (slug) DO NOTHING;
 INSERT INTO public.coupons (code, discount_percent, description_es, description_en, active)
 VALUES
   ('HOGAR10', 10, '10% de bienvenida en toda la tienda', '10% welcome discount storewide', TRUE),
-  ('ATELIER15', 15, '15% en colección Otoño/Invierno', '15% off Autumn/Winter collection', TRUE)
+  ('NOMA15', 15, '15% en colección Otoño/Invierno', '15% off Autumn/Winter collection', TRUE)
 ON CONFLICT (code) DO NOTHING;
