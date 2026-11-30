@@ -18,9 +18,12 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://nomahome.us"
+  ),
   title: {
-    default: "ATELIER HOME | Arquitectura Cálida & Mobiliario Editorial",
-    template: "%s | ATELIER HOME",
+    default: "NOMA HOME | Arquitectura Cálida & Mobiliario Editorial",
+    template: "%s | NOMA HOME",
   },
   description:
     "Plataforma e-commerce de mobiliario de lujo accesible. Diseño editorial en roble europeo, lino belga y travertino natural.",
@@ -36,7 +39,7 @@ export const metadata: Metadata = {
     icon: "/logo.svg",
   },
   openGraph: {
-    title: "ATELIER HOME | Arquitectura Cálida & Mobiliario Editorial",
+    title: "NOMA HOME | Arquitectura Cálida & Mobiliario Editorial",
     description:
       "Diseño editorial que convierte cada espacio en refugio. Lujo accesible con entrega directa.",
     type: "website",

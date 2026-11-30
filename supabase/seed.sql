@@ -1,12 +1,12 @@
 -- =============================================================================
--- ATELIER HOME — Initial Seed Data for Supabase / PostgreSQL
+-- NOMA HOME — Initial Seed Data for Supabase / PostgreSQL
 -- =============================================================================
 
 -- 1. Admin & Demo Customer Profiles
 INSERT INTO public.profiles (email, full_name, phone, role, blocked)
 VALUES
-  ('admin@atelierhome.com', 'Elena Vance', '+52 55 4120 8800', 'ADMIN', FALSE),
-  ('cliente@atelierhome.com', 'Mateo Rivera', '+52 55 8392 1400', 'CUSTOMER', FALSE)
+  ('admin@nomahome.us', 'Elena Vance', '+52 55 4120 8800', 'ADMIN', FALSE),
+  ('cliente@nomahome.us', 'Mateo Rivera', '+52 55 8392 1400', 'CUSTOMER', FALSE)
 ON CONFLICT (email) DO NOTHING;
 
 -- 2. Categories

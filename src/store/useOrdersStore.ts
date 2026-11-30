@@ -19,7 +19,7 @@ const SEED_ORDERS: Order[] = [
     orderNumber: "ORD-2026-4108",
     userId: "usr-cust-1",
     customerName: "Mateo Rivera",
-    customerEmail: "cliente@atelierhome.com",
+    customerEmail: "cliente@nomahome.us",
     shippingAddress: {
       label: "Casa",
       recipientName: "Mateo Rivera",
@@ -72,7 +72,7 @@ const SEED_ORDERS: Order[] = [
     orderNumber: "ORD-2026-3892",
     userId: "usr-cust-1",
     customerName: "Mateo Rivera",
-    customerEmail: "cliente@atelierhome.com",
+    customerEmail: "cliente@nomahome.us",
     shippingAddress: {
       label: "Casa",
       recipientName: "Mateo Rivera",

@@ -26,6 +26,7 @@ import {
   type SupportedCountry,
 } from "@/data/geoData";
 import type { PaymentMethod } from "@/types";
+import type { StripeCurrency } from "@/lib/stripe";
 
 const contactSchema = z.object({
   recipientName: z
@@ -42,18 +43,6 @@ const contactSchema = z.object({
       return digits.length >= 10 && digits.length <= 15;
     }),
   street: z.string().trim().min(5),
-});
-
-const cardSchema = z.object({
-  cardHolder: z.string().trim().min(3),
-  cardNumber: z
-    .string()
-    .refine(
-      (v) =>
-        v.replace(/\D/g, "").length >= 15 && v.replace(/\D/g, "").length <= 16
-    ),
-  cardExpiry: z.string().regex(/^(0[1-9]|1[0-2])\/\d{2}$/),
-  cardCvv: z.string().regex(/^\d{3,4}$/),
 });
 
 export default function CheckoutPage() {
@@ -110,12 +99,9 @@ export default function CheckoutPage() {
   const [taxId, setTaxId] = useState("");
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CARD");
-  const [cardHolder, setCardHolder] = useState(
-    currentUser?.fullName?.toUpperCase() ?? ""
+  const [stripeCurrency, setStripeCurrency] = useState<StripeCurrency>(
+    defaultAddr?.country === "United States" ? "USD" : "MXN"
   );
-  const [cardNumber, setCardNumber] = useState("");
-  const [cardExpiry, setCardExpiry] = useState("");
-  const [cardCvv, setCardCvv] = useState("");
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isProcessing, setIsProcessing] = useState(false);
@@ -192,7 +178,7 @@ export default function CheckoutPage() {
   const shipping = afterDiscount === 0 || afterDiscount >= 1200 ? 0 : 85;
   const total = afterDiscount + shipping;
 
-  const handlePlaceOrder = (e: React.FormEvent) => {
+  const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
     const errs: Record<string, string> = {};
@@ -228,21 +214,6 @@ export default function CheckoutPage() {
       }
     }
 
-    if (paymentMethod === "CARD") {
-      const parsedCard = cardSchema.safeParse({
-        cardHolder,
-        cardNumber,
-        cardExpiry,
-        cardCvv,
-      });
-      if (!parsedCard.success) {
-        for (const issue of parsedCard.error.issues) {
-          errs[String(issue.path[0])] =
-            locale === "es" ? "Verifica este campo." : "Check this field.";
-        }
-      }
-    }
-
     if (Object.keys(errs).length > 0) {
       setFieldErrors(errs);
       toast.error(
@@ -255,40 +226,93 @@ export default function CheckoutPage() {
 
     setIsProcessing(true);
 
+    const orderItems = resolvedItems.map((i) => ({
+      productId: i.product.id,
+      variantId: i.variant?.id ?? "",
+      productName: i.product.name,
+      variantName: i.variant?.name ?? { es: "Estándar", en: "Standard" },
+      image: i.variant?.image || i.product.images[0],
+      price: i.product.price,
+      quantity: i.quantity,
+    }));
+
+    const order = createOrder({
+      userId: currentUser?.id ?? "guest",
+      customerName: recipientName.trim(),
+      customerEmail: email.trim().toLowerCase(),
+      shippingAddress: {
+        label: defaultAddr?.label ?? "Envío",
+        recipientName: recipientName.trim(),
+        street: `${street.trim()}, Col. ${colonia}`,
+        city,
+        state: stateName,
+        postalCode: postalCode.trim(),
+        country: GEO_DATA[countryCode].name,
+        phone: `${phoneCode} ${phone.trim()}`,
+      },
+      paymentMethod,
+      items: orderItems,
+      subtotal,
+      discount,
+      shipping,
+      total,
+      couponCode: couponCode ?? undefined,
+    });
+
+    if (paymentMethod === "CARD") {
+      try {
+        const res = await fetch("/api/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            customerEmail: email.trim().toLowerCase(),
+            currency: stripeCurrency,
+            locale,
+            items: resolvedItems.map((i) => ({
+              name: i.product.name[locale],
+              variantName: i.variant?.name[locale],
+              image: i.variant?.image || i.product.images[0],
+              unitAmountUsd: i.product.price,
+              quantity: i.quantity,
+            })),
+            discountUsd: discount,
+            shippingUsd: shipping,
+          }),
+        });
+        const data = (await res.json()) as { url?: string; error?: string };
+        if (!res.ok || !data.url) {
+          throw new Error(data.error || "Stripe Checkout unavailable");
+        }
+
+        for (const item of resolvedItems) {
+          if (!item.variant) continue;
+          updateProduct(item.product.id, {
+            variants: item.product.variants.map((v) =>
+              v.id === item.variant.id
+                ? { ...v, stock: Math.max(0, v.stock - item.quantity) }
+                : v
+            ),
+          });
+        }
+        clearCart();
+        window.location.href = data.url;
+        return;
+      } catch (err) {
+        setIsProcessing(false);
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : locale === "es"
+            ? "No pudimos iniciar Stripe Checkout."
+            : "Could not start Stripe Checkout."
+        );
+        return;
+      }
+    }
+
     setTimeout(() => {
-      const orderItems = resolvedItems.map((i) => ({
-        productId: i.product.id,
-        variantId: i.variant?.id ?? "",
-        productName: i.product.name,
-        variantName: i.variant?.name ?? { es: "Estándar", en: "Standard" },
-        image: i.variant?.image || i.product.images[0],
-        price: i.product.price,
-        quantity: i.quantity,
-      }));
-
-      const order = createOrder({
-        userId: currentUser?.id ?? "guest",
-        customerName: recipientName.trim(),
-        customerEmail: email.trim().toLowerCase(),
-        shippingAddress: {
-          label: defaultAddr?.label ?? "Envío",
-          recipientName: recipientName.trim(),
-          street: `${street.trim()}, Col. ${colonia}`,
-          city,
-          state: stateName,
-          postalCode: postalCode.trim(),
-          country: GEO_DATA[countryCode].name,
-          phone: `${phoneCode} ${phone.trim()}`,
-        },
-        paymentMethod,
-        items: orderItems,
-        subtotal,
-        discount,
-        shipping,
-        total,
-        couponCode: couponCode ?? undefined,
-      });
-
       for (const item of resolvedItems) {
         if (!item.variant) continue;
         updateProduct(item.product.id, {
@@ -312,7 +336,7 @@ export default function CheckoutPage() {
 
       toast.success(t.checkout.orderSuccessTitle);
       router.push(`/order/${order.id}`);
-    }, 850);
+    }, 600);
   };
 
   return (
@@ -411,15 +435,8 @@ export default function CheckoutPage() {
                 <PaymentSelector
                   paymentMethod={paymentMethod}
                   setPaymentMethod={setPaymentMethod}
-                  cardHolder={cardHolder}
-                  setCardHolder={setCardHolder}
-                  cardNumber={cardNumber}
-                  setCardNumber={setCardNumber}
-                  cardExpiry={cardExpiry}
-                  setCardExpiry={setCardExpiry}
-                  cardCvv={cardCvv}
-                  setCardCvv={setCardCvv}
-                  fieldErrors={fieldErrors}
+                  stripeCurrency={stripeCurrency}
+                  setStripeCurrency={setStripeCurrency}
                 />
               </div>
 

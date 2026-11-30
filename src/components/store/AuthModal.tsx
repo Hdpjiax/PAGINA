@@ -117,8 +117,8 @@ export function AuthModal() {
       }
       toast.success(
         locale === "es"
-          ? "¡Bienvenido de vuelta a Atelier Home!"
-          : "Welcome back to Atelier Home!"
+          ? "¡Bienvenido de vuelta a NOMA HOME!"
+          : "Welcome back to NOMA HOME!"
       );
       closeAuth();
     } else {
@@ -214,7 +214,7 @@ export function AuthModal() {
             <div className="relative hidden md:flex md:col-span-5 flex-col justify-between bg-[#1C1917] p-8 text-[#FAF8F5] overflow-hidden">
               <Image
                 src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1000&q=85"
-                alt="Atelier Home Sanctuary"
+                alt="NOMA HOME Sanctuary"
                 fill
                 sizes="340px"
                 className="object-cover opacity-55"
@@ -424,7 +424,7 @@ export function AuthModal() {
                   <button
                     type="button"
                     onClick={() =>
-                      fillDemo("admin@atelierhome.com", "Admin1234!")
+                      fillDemo("admin@nomahome.us", "Admin1234!")
                     }
                     className="rounded-full border border-[#E7E2DA] bg-white px-3 py-1 text-[11px] font-medium text-[#1C1917] hover:border-[#C67D53] cursor-pointer"
                   >
@@ -433,7 +433,7 @@ export function AuthModal() {
                   <button
                     type="button"
                     onClick={() =>
-                      fillDemo("cliente@atelierhome.com", "Cliente1234!")
+                      fillDemo("cliente@nomahome.us", "Cliente1234!")
                     }
                     className="rounded-full border border-[#E7E2DA] bg-white px-3 py-1 text-[11px] font-medium text-[#1C1917] hover:border-[#C67D53] cursor-pointer"
                   >

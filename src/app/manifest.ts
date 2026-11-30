@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "ATELIER HOME | Arquitectura Cálida & Mobiliario Editorial",
-    short_name: "ATELIER HOME",
+    name: "NOMA HOME | Arquitectura Cálida & Mobiliario Editorial",
+    short_name: "NOMA HOME",
     description:
       "Plataforma e-commerce de mobiliario editorial en roble europeo, lino belga y travertino natural.",
     start_url: "/",

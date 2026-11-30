@@ -1,5 +1,5 @@
 -- =============================================================================
--- ATELIER HOME — Production PostgreSQL / Supabase Schema + RLS Policies
+-- NOMA HOME — Production PostgreSQL / Supabase Schema + RLS Policies
 -- =============================================================================
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";

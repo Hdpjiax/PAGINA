@@ -11,7 +11,7 @@ export async function generateMetadata({
 
   if (!product) {
     return {
-      title: "Atelier Home",
+      title: "NOMA HOME",
     };
   }
 

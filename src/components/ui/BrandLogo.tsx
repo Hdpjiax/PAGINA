@@ -46,7 +46,7 @@ export function BrandLogo({
       </svg>
       {showWordmark && (
         <span className="font-serif text-lg sm:text-xl font-semibold tracking-[0.16em] uppercase">
-          ATELIER HOME
+          NOMA HOME
         </span>
       )}
     </span>

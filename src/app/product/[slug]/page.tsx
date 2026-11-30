@@ -124,7 +124,7 @@ function ProductDetailContent() {
     url: `${SITE_URL}/product/${product.slug}`,
     brand: {
       "@type": "Brand",
-      name: "ATELIER HOME",
+      name: "NOMA HOME",
     },
     offers: {
       "@type": "Offer",

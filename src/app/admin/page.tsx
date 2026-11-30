@@ -95,8 +95,8 @@ export default function AdminStudioPage() {
           </h1>
           <p className="mt-2 text-sm text-[#78716C]">
             {locale === "es"
-              ? "Acceso exclusivo para administradores. Inicia sesión con una cuenta ADMIN (ej. admin@atelierhome.com / Admin1234!)."
-              : "Restricted to administrators. Sign in with an ADMIN account (e.g. admin@atelierhome.com / Admin1234!)."}
+              ? "Acceso exclusivo para administradores. Inicia sesión con una cuenta ADMIN (ej. admin@nomahome.us / Admin1234!)."
+              : "Restricted to administrators. Sign in with an ADMIN account (e.g. admin@nomahome.us / Admin1234!)."}
           </p>
           <div className="mt-6 flex flex-col gap-3">
             <Button variant="terracotta" size="lg" onClick={openAuth}>

@@ -21,8 +21,8 @@ const TOPIC_CONTENT: Record<
   { es: string; en: string }
 > = {
   about: {
-    es: "Atelier Home nace con la convicción de democratizar la arquitectura interior editorial: colaboramos con talleres europeos y artesanos locales para crear piezas duraderas.",
-    en: "Atelier Home was founded to make editorial interior architecture accessible: we partner with European workshops and local artisans to craft heirloom-grade pieces.",
+    es: "NOMA HOME nace con la convicción de democratizar la arquitectura interior editorial: colaboramos con talleres europeos y artesanos locales para crear piezas duraderas.",
+    en: "NOMA HOME was founded to make editorial interior architecture accessible: we partner with European workshops and local artisans to craft heirloom-grade pieces.",
   },
   showrooms: {
     es: "Visita nuestras galerías en Ciudad de México (Polanco), Madrid (Salamanca) y Nueva York (SoHo) de martes a domingo.",

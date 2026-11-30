@@ -1,4 +1,4 @@
-# ATELIER HOME — Editorial Luxury Furniture E-Commerce
+# NOMA HOME — Editorial Luxury Furniture E-Commerce
 
 Bilingual (**ES / EN**) accessible-luxury furniture e-commerce platform combining the editorial architectural aesthetic of *Restoration Hardware / West Elm* with the fast conversion and Quick View experience of *SHEIN*.
 
@@ -61,8 +61,8 @@ Authentication uses **Email + Password only** with immediate sign-in (no email v
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
-| **ADMIN** (`/admin`) | `admin@atelierhome.com` | `Admin1234!` |
-| **CUSTOMER** (`/account`) | `cliente@atelierhome.com` | `Cliente1234!` |
+| **ADMIN** (`/admin`) | `admin@nomahome.us` | `Admin1234!` |
+| **CUSTOMER** (`/account`) | `cliente@nomahome.us` | `Cliente1234!` |
 
 ### Active Promo Codes
 - `HOGAR10` — 10% off storewide

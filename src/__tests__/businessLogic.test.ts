@@ -4,7 +4,7 @@ import { useCatalogStore } from "@/store/useCatalogStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useOrdersStore } from "@/store/useOrdersStore";
 
-describe("Atelier Home Business Logic", () => {
+describe("NOMA HOME Business Logic", () => {
   beforeEach(() => {
     useCartStore.getState().clearCart();
     useCatalogStore.getState().resetCatalog();
@@ -38,7 +38,7 @@ describe("Atelier Home Business Logic", () => {
     const order = useOrdersStore.getState().createOrder({
       userId: "usr-cust-1",
       customerName: "Mateo Rivera",
-      customerEmail: "cliente@atelierhome.com",
+      customerEmail: "cliente@nomahome.us",
       shippingAddress: {
         label: "Casa",
         recipientName: "Mateo Rivera",
@@ -86,7 +86,7 @@ describe("Atelier Home Business Logic", () => {
 
     // Instant registration without email verification
     const reg = auth.register(
-      "nuevo@atelierhome.com",
+      "nuevo@nomahome.us",
       "Secret123!",
       "Lucía Fernández",
       "+52 55 9999 0000"
@@ -96,7 +96,7 @@ describe("Atelier Home Business Logic", () => {
 
     // Duplicate email rejected
     const dup = auth.register(
-      "nuevo@atelierhome.com",
+      "nuevo@nomahome.us",
       "Secret123!",
       "Lucía Fernández"
     );
@@ -107,14 +107,14 @@ describe("Atelier Home Business Logic", () => {
     auth.logout();
     expect(useAuthStore.getState().currentUserId).toBeNull();
 
-    const loginRes = auth.login("nuevo@atelierhome.com", "Secret123!");
+    const loginRes = auth.login("nuevo@nomahome.us", "Secret123!");
     expect(loginRes.ok).toBe(true);
 
     // Blocked user cannot log in
     const userId = useAuthStore.getState().currentUserId!;
     auth.toggleBlockUser(userId);
     auth.logout();
-    const blockedLogin = auth.login("nuevo@atelierhome.com", "Secret123!");
+    const blockedLogin = auth.login("nuevo@nomahome.us", "Secret123!");
     expect(blockedLogin.ok).toBe(false);
     expect(blockedLogin.error).toBe("blocked");
   });

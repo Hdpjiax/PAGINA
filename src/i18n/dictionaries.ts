@@ -1,7 +1,7 @@
 export const dictionaries = {
   es: {
     brand: {
-      name: "ATELIER HOME",
+      name: "NOMA HOME",
       tagline: "Arquitectura cálida para habitar",
       description:
         "Mobiliario de diseño editorial con materiales nobles, proporciones atemporales y entrega ágil.",
@@ -95,7 +95,7 @@ export const dictionaries = {
       password: "Contraseña",
       signInBtn: "Iniciar Sesión",
       signUpBtn: "Crear Cuenta",
-      switchToSignUp: "¿Nuevo en Atelier Home? Regístrate aquí",
+      switchToSignUp: "¿Nuevo en NOMA HOME? Regístrate aquí",
       switchToSignIn: "¿Ya tienes cuenta? Inicia sesión",
       logout: "Cerrar Sesión",
       invalidCredentials: "Correo o contraseña incorrectos.",
@@ -186,7 +186,7 @@ export const dictionaries = {
     },
     pages: {
       notFound: {
-        eyebrow: "404 · ATELIER HOME",
+        eyebrow: "404 · NOMA HOME",
         title: "Espacio no encontrado",
         subtitle:
           "La pieza o colección que buscas fue movida o ya no está disponible. Explora nuestro catálogo completo.",
@@ -202,7 +202,7 @@ export const dictionaries = {
       about: {
         title: "Arquitectura cálida pensada para habitarse.",
         subtitle:
-          "Atelier Home colabora directamente con ebanistas certificados FSC y tejedores de lino belga para acercar piezas de estética editorial sin los sobreprecios tradicionales de las galerías.",
+          "NOMA HOME colabora directamente con ebanistas certificados FSC y tejedores de lino belga para acercar piezas de estética editorial sin los sobreprecios tradicionales de las galerías.",
         pillars: [
           {
             title: "Roble Europeo FSC",
@@ -241,7 +241,7 @@ export const dictionaries = {
       track: {
         title: "Rastrear Pedido",
         subtitle:
-          "Ingresa tu folio (ej. ORD-2026-4108) y tu correo electrónico (ej. cliente@atelierhome.com).",
+          "Ingresa tu folio (ej. ORD-2026-4108) y tu correo electrónico (ej. cliente@nomahome.us).",
         submit: "Consultar Estado",
         notFound: "No encontramos un pedido con ese folio y correo.",
         viewReceipt: "Ver Recibo Completo",
@@ -360,7 +360,7 @@ export const dictionaries = {
   },
   en: {
     brand: {
-      name: "ATELIER HOME",
+      name: "NOMA HOME",
       tagline: "Warm architecture for living",
       description:
         "Editorial furniture crafted with noble materials, timeless proportions, and swift delivery.",
@@ -454,7 +454,7 @@ export const dictionaries = {
       password: "Password",
       signInBtn: "Sign In",
       signUpBtn: "Create Account",
-      switchToSignUp: "New to Atelier Home? Create an account",
+      switchToSignUp: "New to NOMA HOME? Create an account",
       switchToSignIn: "Already have an account? Sign in",
       logout: "Sign Out",
       invalidCredentials: "Invalid email or password.",
@@ -545,7 +545,7 @@ export const dictionaries = {
     },
     pages: {
       notFound: {
-        eyebrow: "404 · ATELIER HOME",
+        eyebrow: "404 · NOMA HOME",
         title: "Space Not Found",
         subtitle:
           "The piece or collection you're looking for has moved or is no longer available. Explore our full catalog.",
@@ -561,7 +561,7 @@ export const dictionaries = {
       about: {
         title: "Warm architecture crafted to be lived in.",
         subtitle:
-          "Atelier Home partners directly with FSC-certified joinery workshops and Belgian linen weavers to deliver editorial-grade furniture without traditional gallery markups.",
+          "NOMA HOME partners directly with FSC-certified joinery workshops and Belgian linen weavers to deliver editorial-grade furniture without traditional gallery markups.",
         pillars: [
           {
             title: "FSC European Oak",
@@ -600,7 +600,7 @@ export const dictionaries = {
       track: {
         title: "Track Your Order",
         subtitle:
-          "Enter your order number (e.g. ORD-2026-4108) and email (e.g. cliente@atelierhome.com).",
+          "Enter your order number (e.g. ORD-2026-4108) and email (e.g. cliente@nomahome.us).",
         submit: "Track Order",
         notFound: "No order matched that order number and email.",
         viewReceipt: "View Full Receipt",

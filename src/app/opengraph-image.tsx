@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "ATELIER HOME — Editorial Furniture & Warm Architecture";
+export const alt = "NOMA HOME — Editorial Furniture & Warm Architecture";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -30,7 +30,7 @@ export default function OpenGraphImage() {
             color: "#C67D53",
           }}
         >
-          ATELIER HOME · 2026
+          NOMA HOME · 2026
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>

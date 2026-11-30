@@ -173,7 +173,7 @@ export default function TrackOrderPage() {
                   onClick={() =>
                     handleQuickSelect(
                       "ORD-2026-4108",
-                      "cliente@atelierhome.com"
+                      "cliente@nomahome.us"
                     )
                   }
                   className="rounded-full border border-[#E7E2DA] bg-[#FAF8F5] px-3 py-1 text-[11px] font-medium text-[#1C1917] hover:border-[#C67D53] transition-colors cursor-pointer"
@@ -210,7 +210,7 @@ export default function TrackOrderPage() {
                   setEmailMismatch(false);
                 }
               }}
-              placeholder="cliente@atelierhome.com"
+              placeholder="cliente@nomahome.us"
             />
             <Button type="submit" variant="primary" size="lg" className="w-full">
               <Search className="h-4 w-4" />

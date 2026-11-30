@@ -41,7 +41,7 @@ interface AuthState {
 const SEED_ACCOUNTS: StoredAccount[] = [
   {
     id: "usr-admin-1",
-    email: "admin@atelierhome.com",
+    email: "admin@nomahome.us",
     password: "Admin1234!",
     fullName: "Elena Vance",
     phone: "+52 55 4120 8800",
@@ -65,7 +65,7 @@ const SEED_ACCOUNTS: StoredAccount[] = [
   },
   {
     id: "usr-cust-1",
-    email: "cliente@atelierhome.com",
+    email: "cliente@nomahome.us",
     password: "Cliente1234!",
     fullName: "Mateo Rivera",
     phone: "+52 55 8392 1400",
