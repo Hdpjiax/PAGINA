@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CartItem } from "@/types";
+import { usePromotionsStore } from "@/store/usePromotionsStore";
 
 interface CartState {
   items: CartItem[];
@@ -16,14 +17,12 @@ interface CartState {
   totalItems: () => number;
 }
 
-const VALID_COUPONS: Record<string, number> = {
-  HOGAR10: 0.1,
-  ATELIER15: 0.15,
-};
-
 export function getCouponDiscountRate(code: string | null): number {
   if (!code) return 0;
-  return VALID_COUPONS[code.toUpperCase()] ?? 0;
+  const normalized = code.trim().toUpperCase();
+  const coupons = usePromotionsStore.getState().coupons;
+  const match = coupons.find((c) => c.active && c.code.toUpperCase() === normalized);
+  return match ? match.discountPercent / 100 : 0;
 }
 
 export const useCartStore = create<CartState>()(
@@ -74,7 +73,8 @@ export const useCartStore = create<CartState>()(
         }),
       applyCoupon: (code) => {
         const normalized = code.trim().toUpperCase();
-        if (VALID_COUPONS[normalized]) {
+        const rate = getCouponDiscountRate(normalized);
+        if (rate > 0) {
           set({ couponCode: normalized });
           return true;
         }

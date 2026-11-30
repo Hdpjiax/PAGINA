@@ -8,6 +8,7 @@ import {
   Tags,
   ShoppingBag,
   Users,
+  Megaphone,
   ArrowLeft,
   PanelLeftClose,
   PanelLeftOpen,
@@ -22,6 +23,7 @@ import { AdminProducts } from "@/components/admin/AdminProducts";
 import { AdminCategories } from "@/components/admin/AdminCategories";
 import { AdminOrders } from "@/components/admin/AdminOrders";
 import { AdminUsers } from "@/components/admin/AdminUsers";
+import { AdminPromotions } from "@/components/admin/AdminPromotions";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +31,7 @@ type AdminSection =
   | "overview"
   | "products"
   | "categories"
+  | "promotions"
   | "orders"
   | "users";
 
@@ -59,6 +62,11 @@ export default function AdminStudioPage() {
     { id: "overview", label: t.admin.overview, icon: LayoutDashboard },
     { id: "products", label: t.admin.products, icon: Package },
     { id: "categories", label: t.admin.categories, icon: Tags },
+    {
+      id: "promotions",
+      label: locale === "es" ? "Promociones" : "Promotions",
+      icon: Megaphone,
+    },
     { id: "orders", label: t.admin.orders, icon: ShoppingBag },
     { id: "users", label: t.admin.users, icon: Users },
   ];
@@ -206,6 +214,7 @@ export default function AdminStudioPage() {
           {section === "overview" && <AdminOverview />}
           {section === "products" && <AdminProducts />}
           {section === "categories" && <AdminCategories />}
+          {section === "promotions" && <AdminPromotions />}
           {section === "orders" && <AdminOrders />}
           {section === "users" && <AdminUsers />}
         </main>
