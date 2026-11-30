@@ -65,8 +65,8 @@ export async function POST(req: Request) {
       afterDiscountUsd === 0 || afterDiscountUsd >= 1200
         ? 0
         : shippingUsd > 0
-        ? 85
-        : 0;
+          ? 85
+          : 0;
     const serverTotalUsd = afterDiscountUsd + serverShippingUsd;
 
     // toMinorUnits converts USD → MXN (×20) then → cents (×100)
