@@ -20,6 +20,7 @@ interface ReviewsState {
     rating: number;
     comment: string;
   }) => void;
+  deleteReview: (id: string) => void;
 }
 
 const SEED_REVIEWS: ProductReview[] = [
@@ -43,12 +44,39 @@ const SEED_REVIEWS: ProductReview[] = [
   },
   {
     id: "rev-seed-3",
-    productId: "prod-01",
+    productId: "prod-05",
+    author: "Valeria Domínguez",
+    rating: 5,
+    comment:
+      "El roble europeo de la mesa Oslo tiene un acabado mate espectacular. Caben 8 personas con total comodidad.",
+    createdAt: "2026-10-02",
+  },
+  {
+    id: "rev-seed-4",
+    productId: "prod-18",
+    author: "Alejandro Ruiz",
+    rating: 5,
+    comment:
+      "La base de travertino es muy sólida y el arco de latón ilumina el rincón de lectura con una calidez única.",
+    createdAt: "2026-09-19",
+  },
+  {
+    id: "rev-seed-5",
+    productId: "prod-09",
     author: "Camila Herrera",
     rating: 4,
     comment:
-      "Excelente relación entre diseño editorial y precio. Muy cómodo para el uso diario.",
+      "Diseño minimalista japonés impecable. Las mesas flotantes integradas hacen que la recámara luzca súper limpia.",
     createdAt: "2026-09-05",
+  },
+  {
+    id: "rev-seed-6",
+    productId: "prod-22",
+    author: "Elena Navarro",
+    rating: 5,
+    comment:
+      "El espejo Palazzo multiplicó la luz natural de mi sala. El marco delgado en latón se ve de galería.",
+    createdAt: "2026-10-21",
   },
 ];
 
@@ -69,6 +97,10 @@ export const useReviewsStore = create<ReviewsState>()(
             },
             ...state.reviews,
           ],
+        })),
+      deleteReview: (id) =>
+        set((state) => ({
+          reviews: state.reviews.filter((r) => r.id !== id),
         })),
     }),
     {

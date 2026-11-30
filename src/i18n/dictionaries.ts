@@ -267,6 +267,19 @@ export const dictionaries = {
         addRoom: "Agregar ambiente completo",
         addedToast: "piezas del ambiente agregadas a tu bolsa",
       },
+      reviewsPage: {
+        eyebrow: "EXPERIENCIA ATELIER",
+        title: "Reseñas Globales de Clientes",
+        subtitle:
+          "Opiniones reales sobre materiales, confort y entrega White-Glove en cada pieza de nuestra colección.",
+        writeTitle: "Agregar Nueva Reseña",
+        selectPiece: "Selecciona una pieza",
+        yourName: "Tu nombre",
+        ratingLabel: "Calificación",
+        commentLabel: "Tu experiencia",
+        publishBtn: "Publicar Reseña",
+        allRatings: "Todas",
+      },
     },
     components: {
       dimensionsDiagram: {
@@ -570,6 +583,19 @@ export const dictionaries = {
           "Explore complete living compositions and add individual pieces or the entire room.",
         addRoom: "Add Entire Room",
         addedToast: "room pieces added to your bag",
+      },
+      reviewsPage: {
+        eyebrow: "ATELIER EXPERIENCE",
+        title: "Global Client Reviews",
+        subtitle:
+          "Verified impressions on noble materials, comfort, and White-Glove delivery across our collection.",
+        writeTitle: "Add a New Review",
+        selectPiece: "Select a piece",
+        yourName: "Your name",
+        ratingLabel: "Rating",
+        commentLabel: "Your experience",
+        publishBtn: "Publish Review",
+        allRatings: "All",
       },
     },
     components: {

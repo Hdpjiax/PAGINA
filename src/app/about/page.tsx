@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { motion } from "framer-motion";
 import { ArrowRight, Award, Sparkles } from "lucide-react";
 import { Navbar } from "@/components/store/Navbar";
 import { Footer } from "@/components/store/Footer";
@@ -51,10 +52,14 @@ export default function AboutPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {t.pages.about.pillars.map((item) => (
-            <div
+          {t.pages.about.pillars.map((item, idx) => (
+            <motion.div
               key={item.title}
-              className="rounded-3xl border border-[#E7E2DA] bg-white p-6 space-y-2"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-40px" }}
+              transition={{ duration: 0.45, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+              className="rounded-3xl border border-[#E7E2DA] bg-white p-6 space-y-2 shadow-sm"
             >
               <Award className="h-5 w-5 text-[#C67D53]" />
               <h2 className="font-serif text-xl font-medium text-[#1C1917]">
@@ -63,7 +68,7 @@ export default function AboutPage() {
               <p className="text-xs leading-relaxed text-[#78716C]">
                 {item.desc}
               </p>
-            </div>
+            </motion.div>
           ))}
         </div>
       </main>

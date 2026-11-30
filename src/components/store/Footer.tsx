@@ -150,6 +150,11 @@ export function Footer() {
                   </Link>
                 </li>
                 <li>
+                  <Link href="/reviews" className="hover:text-[#C67D53] transition-colors">
+                    {locale === "es" ? "Reseñas" : "Reviews"}
+                  </Link>
+                </li>
+                <li>
                   <Link href="/about" className="hover:text-[#C67D53] transition-colors">
                     {t.footer.about}
                   </Link>

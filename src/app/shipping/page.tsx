@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { Truck, RotateCcw, ShieldCheck, ArrowRight } from "lucide-react";
 import { Navbar } from "@/components/store/Navbar";
 import { Footer } from "@/components/store/Footer";
@@ -31,9 +32,13 @@ export default function ShippingPage() {
           {t.pages.shipping.sections.map((sec, idx) => {
             const Icon = SECTION_ICONS[idx] ?? Truck;
             return (
-              <div
+              <motion.div
                 key={sec.title}
-                className="rounded-3xl border border-[#E7E2DA] bg-white p-6 sm:p-8 flex gap-4"
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ duration: 0.45, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                className="rounded-3xl border border-[#E7E2DA] bg-white p-6 sm:p-8 flex gap-4 shadow-sm"
               >
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F3EFE9] text-[#C67D53]">
                   <Icon className="h-5 w-5" />
@@ -46,7 +51,7 @@ export default function ShippingPage() {
                     {sec.body}
                   </p>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>

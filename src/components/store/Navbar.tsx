@@ -123,6 +123,7 @@ export function Navbar({ overHero = true }: NavbarProps) {
   const navLinks = [
     { href: "/#collections", label: t.nav.collections },
     { href: "/lookbook", label: "Lookbook" },
+    { href: "/reviews", label: locale === "es" ? "Reseñas" : "Reviews" },
     { href: "/#shop-the-room", label: t.nav.shopTheRoom },
     ...(mounted && currentUser?.role === "ADMIN"
       ? [{ href: "/admin", label: t.nav.admin }]
