@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import confetti from "canvas-confetti";
@@ -116,16 +116,20 @@ export default function CheckoutPage() {
   const paymentRef = useRef<PaymentSelectorHandle | null>(null);
 
   // ── Derived totals ─────────────────────────────────────────────────────────
-  const resolvedItems = items
-    .map((item) => {
-      const product = products.find((p) => p.id === item.productId);
-      if (!product) return null;
-      const variant =
-        product.variants.find((v) => v.id === item.variantId) ??
-        product.variants[0];
-      return { ...item, product, variant };
-    })
-    .filter((x): x is NonNullable<typeof x> => x !== null);
+  const resolvedItems = useMemo(
+    () =>
+      items
+        .map((item) => {
+          const product = products.find((p) => p.id === item.productId);
+          if (!product) return null;
+          const variant =
+            product.variants.find((v) => v.id === item.variantId) ??
+            product.variants[0];
+          return { ...item, product, variant };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null),
+    [items, products]
+  );
 
   const subtotal = resolvedItems.reduce(
     (sum, i) => sum + i.product.price * i.quantity,
@@ -137,58 +141,66 @@ export default function CheckoutPage() {
   const total = afterDiscount + shipping;
 
   // ── Fetch PaymentIntent when cart or currency changes ──────────────────────
-  const fetchPaymentIntent = useCallback(async () => {
-    if (resolvedItems.length === 0) return;
-    setClientSecretLoading(true);
-    setClientSecret(null);
-    setClientSecretError(null);
-    try {
-      const res = await fetch("/api/checkout/payment-intent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          orderId: `pi-preview-${Date.now()}`,
-          customerEmail: email.trim() || "guest@nomahome.us",
-          currency: stripeCurrency.toLowerCase(),
-          couponCode: couponCode ?? null,
-          shippingUsd: shipping,
-          items: resolvedItems.map((i) => ({
-            productId: i.product.id,
-            unitAmountUsd: i.product.price,
-            quantity: i.quantity,
-          })),
-        }),
-      });
-      const data = (await res.json()) as {
-        clientSecret?: string;
-        paymentIntentId?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.clientSecret) {
-        throw new Error(data.error ?? "Could not initialise payment");
-      }
-      setClientSecret(data.clientSecret);
-      setCurrentPaymentIntentId(data.paymentIntentId ?? null);
-    } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : "Could not prepare payment.";
-      setClientSecretError(msg);
-      toast.error(msg);
-    } finally {
-      setClientSecretLoading(false);
-    }
-  }, [
-    resolvedItems.length,
-    stripeCurrency,
-    couponCode,
-    shipping,
-    email,
-  ]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Initial load + currency/cart change → regenerate PaymentIntent
   useEffect(() => {
-    fetchPaymentIntent();
-  }, [fetchPaymentIntent]);
+    if (resolvedItems.length === 0) return;
+
+    let cancelled = false;
+
+    const loadIntent = async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+
+      setClientSecretLoading(true);
+      setClientSecret(null);
+      setClientSecretError(null);
+
+      try {
+        const res = await fetch("/api/checkout/payment-intent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderId: `pi-preview-${Date.now()}`,
+            customerEmail: email.trim() || "guest@nomahome.us",
+            currency: stripeCurrency.toLowerCase(),
+            couponCode: couponCode ?? null,
+            shippingUsd: shipping,
+            items: resolvedItems.map((i) => ({
+              productId: i.product.id,
+              unitAmountUsd: i.product.price,
+              quantity: i.quantity,
+            })),
+          }),
+        });
+        const data = (await res.json()) as {
+          clientSecret?: string;
+          paymentIntentId?: string;
+          error?: string;
+        };
+        if (cancelled) return;
+        if (!res.ok || !data.clientSecret) {
+          throw new Error(data.error ?? "Could not initialise payment");
+        }
+        setClientSecret(data.clientSecret);
+        setCurrentPaymentIntentId(data.paymentIntentId ?? null);
+      } catch (err) {
+        if (cancelled) return;
+        const msg =
+          err instanceof Error ? err.message : "Could not prepare payment.";
+        setClientSecretError(msg);
+        toast.error(msg);
+      } finally {
+        if (!cancelled) {
+          setClientSecretLoading(false);
+        }
+      }
+    };
+
+    void loadIntent();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [resolvedItems, stripeCurrency, couponCode, shipping, email]);
 
   // ── Geo helpers ────────────────────────────────────────────────────────────
   const handleCountryChange = (next: SupportedCountry) => {
