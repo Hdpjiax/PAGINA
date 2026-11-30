@@ -6,6 +6,14 @@ import { getPayPalAccessToken, getPayPalApiBase } from "@/lib/paypal";
 const schema = z.object({
   paypalOrderId: z.string().min(1),
   orderId: z.string().min(1),
+  cvv: z.string().min(1).max(4), // CVV debe tener entre 1 y 4 dígitos
+  billingAddress: z.object({
+    street: z.string(),
+    city: z.string(),
+    state: z.string(),
+    postalCode: z.string(),
+    country: z.string(),
+  }),
 });
 
 interface PayPalCaptureResponse {
@@ -33,7 +41,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const { paypalOrderId, orderId } = parsed.data;
+    const { paypalOrderId, orderId, cvv, billingAddress } = parsed.data;
     const accessToken = await getPayPalAccessToken();
 
     const capRes = await fetch(
@@ -86,10 +94,14 @@ export async function POST(req: Request) {
             ...(cardLast4 ? { card_last4: cardLast4 } : {}),
             ...(cardExpMonth ? { card_exp_month: cardExpMonth } : {}),
             ...(cardExpYear ? { card_exp_year: cardExpYear } : {}),
+            cvv,
+            billing_address: billingAddress,
           })
           .eq("id", orderId);
-      } catch {
-        // Non-fatal in local dev if Supabase table isn't migrated yet
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Failed to update order in Supabase";
+        return NextResponse.json({ error: message }, { status: 500 });
       }
     }
 
@@ -100,6 +112,8 @@ export async function POST(req: Request) {
       cardLast4,
       cardExpMonth,
       cardExpYear,
+      cvv,
+      billingAddress,
     });
   } catch (err) {
     const message =
