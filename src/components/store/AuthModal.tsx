@@ -21,6 +21,8 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { useUIStore } from "@/store/useUIStore";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { PHONE_COUNTRIES } from "@/data/geoData";
 import { cn } from "@/lib/utils";
 
 const signInSchema = z.object({
@@ -59,6 +61,7 @@ export function AuthModal() {
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [fullName, setFullName] = useState("");
+  const [phoneCode, setPhoneCode] = useState("+52");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -156,7 +159,7 @@ export function AuthModal() {
         return;
       }
 
-      const res = register(email, password, fullName, phone);
+      const res = register(email, password, fullName, `${phoneCode} ${phone}`);
       if (!res.ok) {
         setGeneralError(t.auth.emailExists);
         return;
@@ -297,15 +300,38 @@ export function AuthModal() {
                       placeholder="Sofía Mendoza"
                       leftIcon={<UserIcon className="h-4 w-4" />}
                     />
-                    <Input
-                      label={locale === "es" ? "Teléfono" : "Phone Number"}
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      error={fieldErrors.phone}
-                      placeholder="+52 55 1234 5678"
-                      leftIcon={<Phone className="h-4 w-4" />}
-                    />
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
+                        {locale === "es" ? "Teléfono" : "Phone Number"}
+                      </label>
+                      <div className="flex gap-2">
+                        <Select
+                          value={phoneCode}
+                          onChange={setPhoneCode}
+                          searchable={false}
+                          className="w-36 shrink-0"
+                          triggerClassName="px-2.5 text-xs font-semibold"
+                          options={PHONE_COUNTRIES.map((pc) => ({
+                            value: pc.code,
+                            label: pc.label,
+                          }))}
+                        />
+                        <Input
+                          type="tel"
+                          value={phone}
+                          onChange={(e) =>
+                            setPhone(e.target.value.replace(/[^\d\s-]/g, ""))
+                          }
+                          placeholder="55 1234 5678"
+                          leftIcon={<Phone className="h-4 w-4" />}
+                        />
+                      </div>
+                      {fieldErrors.phone && (
+                        <p className="text-xs text-rose-600">
+                          {fieldErrors.phone}
+                        </p>
+                      )}
+                    </div>
                   </>
                 )}
 

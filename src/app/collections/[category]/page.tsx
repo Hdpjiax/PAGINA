@@ -9,6 +9,7 @@ import { Navbar } from "@/components/store/Navbar";
 import { Footer } from "@/components/store/Footer";
 import { ProductCard } from "@/components/store/ProductCard";
 import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useTranslation } from "@/i18n/useTranslation";
 import { useCatalogStore } from "@/store/useCatalogStore";
@@ -208,33 +209,17 @@ function CollectionCategoryContent() {
               </div>
 
               {/* Sort */}
-              <div>
-                <label className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#78716C]">
-                  {locale === "es" ? "Ordenar por" : "Sort by"}
-                </label>
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as SortMode)}
-                  className="mt-2 h-10 w-full rounded-xl border border-[#E7E2DA] bg-[#FAF8F5] px-3 text-xs font-medium text-[#1C1917] focus:border-[#C67D53] focus:outline-none"
-                >
-                  <option value="featured">
-                    {locale === "es" ? "Destacados" : "Featured"}
-                  </option>
-                  <option value="price-asc">
-                    {locale === "es"
-                      ? "Precio: Menor a Mayor"
-                      : "Price: Low to High"}
-                  </option>
-                  <option value="price-desc">
-                    {locale === "es"
-                      ? "Precio: Mayor a Menor"
-                      : "Price: High to Low"}
-                  </option>
-                  <option value="rating">
-                    {locale === "es" ? "Mejor Calificados" : "Top Rated"}
-                  </option>
-                </select>
-              </div>
+              <Select
+                label={t.pages.collections.sortBy}
+                value={sortBy}
+                onChange={(val) => setSortBy(val as SortMode)}
+                options={[
+                  { value: "featured", label: t.pages.collections.featured },
+                  { value: "price-asc", label: t.pages.collections.priceAsc },
+                  { value: "price-desc", label: t.pages.collections.priceDesc },
+                  { value: "rating", label: t.pages.collections.topRated },
+                ]}
+              />
 
               {/* Price Range */}
               <div>

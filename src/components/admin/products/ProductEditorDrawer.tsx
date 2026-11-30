@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { useTranslation } from "@/i18n/useTranslation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { VariantImageManager } from "@/components/admin/products/VariantImageManager";
 import { slugify } from "@/lib/utils";
 import type { CategorySlug, Product, ProductVariant } from "@/types";
@@ -194,36 +195,25 @@ export function ProductEditorDrawer({
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
-                    {locale === "es" ? "Categoría" : "Category"}
-                  </label>
-                  <select
-                    value={category}
-                    onChange={(e) =>
-                      setCategory(
-                        e.target.value as Exclude<CategorySlug, "all">
-                      )
-                    }
-                    className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917]"
-                  >
-                    {(
-                      [
-                        "living",
-                        "dining",
-                        "bedroom",
-                        "office",
-                        "outdoor",
-                        "lighting",
-                        "decor",
-                      ] as const
-                    ).map((slug) => (
-                      <option key={slug} value={slug}>
-                        {t.categories[slug]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <Select
+                  label={locale === "es" ? "Categoría" : "Category"}
+                  value={category}
+                  onChange={(val) =>
+                    setCategory(val as Exclude<CategorySlug, "all">)
+                  }
+                  searchable={false}
+                  options={(
+                    [
+                      "living",
+                      "dining",
+                      "bedroom",
+                      "office",
+                      "outdoor",
+                      "lighting",
+                      "decor",
+                    ] as const
+                  ).map((slug) => ({ value: slug, label: t.categories[slug] }))}
+                />
                 <Input
                   label="Precio (USD)"
                   type="number"

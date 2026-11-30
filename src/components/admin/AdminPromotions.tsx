@@ -18,6 +18,7 @@ import { compressImageFile } from "@/lib/imageOptimizer";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import type { CategorySlug } from "@/types";
 
 export function AdminPromotions() {
@@ -255,35 +256,24 @@ export function AdminPromotions() {
               value={bnrCode}
               onChange={(e) => setBnrCode(e.target.value.toUpperCase())}
             />
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
-                {locale === "es" ? "Categoría destino" : "Target Category"}
-              </label>
-              <select
-                value={bnrCategory}
-                onChange={(e) =>
-                  setBnrCategory(e.target.value as CategorySlug)
-                }
-                className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917]"
-              >
-                {(
-                  [
-                    "all",
-                    "living",
-                    "dining",
-                    "bedroom",
-                    "office",
-                    "outdoor",
-                    "lighting",
-                    "decor",
-                  ] as const
-                ).map((slug) => (
-                  <option key={slug} value={slug}>
-                    {t.categories[slug]}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Select
+              label={locale === "es" ? "Categoría destino" : "Target Category"}
+              value={bnrCategory}
+              onChange={(val) => setBnrCategory(val as CategorySlug)}
+              searchable={false}
+              options={(
+                [
+                  "all",
+                  "living",
+                  "dining",
+                  "bedroom",
+                  "office",
+                  "outdoor",
+                  "lighting",
+                  "decor",
+                ] as const
+              ).map((slug) => ({ value: slug, label: t.categories[slug] }))}
+            />
             <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#C67D53] bg-[#FAF8F5] px-4 text-xs font-semibold text-[#C67D53] hover:bg-[#C67D53]/10">
               <Upload className="h-4 w-4" />
               {locale === "es" ? "Subir Imagen (Auto-WebP)" : "Upload Image (Auto-WebP)"}

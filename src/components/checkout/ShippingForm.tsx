@@ -4,6 +4,7 @@ import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, Loader2, MapPin } from "lucide-react";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { useTranslation } from "@/i18n/useTranslation";
 import {
   GEO_DATA,
@@ -101,23 +102,23 @@ export function ShippingForm(props: ShippingFormProps) {
           placeholder="correo@ejemplo.com"
         />
 
-        {/* Phone with Country Lada Select */}
+        {/* Phone with Custom Country Lada Select */}
         <div className="sm:col-span-2 flex flex-col gap-1.5">
           <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
             {locale === "es" ? "Teléfono de contacto" : "Contact Phone"}
           </label>
           <div className="flex gap-2">
-            <select
+            <Select
               value={props.phoneCode}
-              onChange={(e) => props.setPhoneCode(e.target.value)}
-              className="h-11 w-36 shrink-0 rounded-xl border border-[#E7E2DA] bg-white px-2.5 text-xs font-semibold text-[#1C1917] focus:border-[#C67D53] focus:outline-none"
-            >
-              {PHONE_COUNTRIES.map((pc) => (
-                <option key={pc.code} value={pc.code}>
-                  {pc.label}
-                </option>
-              ))}
-            </select>
+              onChange={props.setPhoneCode}
+              searchable={false}
+              className="w-38 shrink-0"
+              triggerClassName="px-2.5 text-xs font-semibold"
+              options={PHONE_COUNTRIES.map((pc) => ({
+                value: pc.code,
+                label: pc.label,
+              }))}
+            />
             <input
               type="tel"
               value={props.phone}
@@ -144,24 +145,17 @@ export function ShippingForm(props: ShippingFormProps) {
         </p>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {/* Country Select */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
-              {locale === "es" ? "País" : "Country"}
-            </label>
-            <select
-              value={props.countryCode}
-              onChange={(e) =>
-                props.onCountryChange(e.target.value as SupportedCountry)
-              }
-              className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917] focus:border-[#C67D53] focus:outline-none"
-            >
-              <option value="MX">México</option>
-              <option value="US">United States</option>
-            </select>
-          </div>
+          <Select
+            label={locale === "es" ? "País" : "Country"}
+            value={props.countryCode}
+            onChange={(val) => props.onCountryChange(val as SupportedCountry)}
+            searchable={false}
+            options={[
+              { value: "MX", label: "México" },
+              { value: "US", label: "United States" },
+            ]}
+          />
 
-          {/* Postal Code Priority Input */}
           <div>
             <div className="relative">
               <Input
@@ -183,61 +177,30 @@ export function ShippingForm(props: ShippingFormProps) {
             )}
           </div>
 
-          {/* State Select */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
-              {locale === "es" ? "Estado" : "State"}
-            </label>
-            <select
-              value={props.stateName}
-              onChange={(e) => props.onStateChange(e.target.value)}
-              className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917] focus:border-[#C67D53] focus:outline-none"
-            >
-              {currentGeo.states.map((st) => (
-                <option key={st.name} value={st.name}>
-                  {st.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label={locale === "es" ? "Estado" : "State"}
+            value={props.stateName}
+            onChange={props.onStateChange}
+            options={currentGeo.states.map((st) => ({
+              value: st.name,
+              label: st.name,
+            }))}
+          />
 
-          {/* City Select */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
-              {locale === "es" ? "Ciudad / Alcaldía" : "City"}
-            </label>
-            <select
-              value={props.city}
-              onChange={(e) => props.setCity(e.target.value)}
-              className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917] focus:border-[#C67D53] focus:outline-none"
-            >
-              {cityOptions.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label={locale === "es" ? "Ciudad / Alcaldía" : "City"}
+            value={props.city}
+            onChange={props.setCity}
+            options={cityOptions.map((c) => ({ value: c, label: c }))}
+          />
 
-          {/* Colonia / Neighborhood Select */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
-              {locale === "es" ? "Colonia / Zona" : "Neighborhood"}
-            </label>
-            <select
-              value={props.colonia}
-              onChange={(e) => props.setColonia(e.target.value)}
-              className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917] focus:border-[#C67D53] focus:outline-none"
-            >
-              {coloniaOptions.map((col) => (
-                <option key={col} value={col}>
-                  {col}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label={locale === "es" ? "Colonia / Zona" : "Neighborhood"}
+            value={props.colonia}
+            onChange={props.setColonia}
+            options={coloniaOptions.map((col) => ({ value: col, label: col }))}
+          />
 
-          {/* Street & Number */}
           <Input
             label={locale === "es" ? "Calle y número" : "Street & Number"}
             value={props.street}
@@ -273,55 +236,41 @@ export function ShippingForm(props: ShippingFormProps) {
               className="overflow-hidden"
             >
               <div className="mt-4 grid grid-cols-1 gap-4 rounded-2xl border border-[#E7E2DA] bg-[#FAF8F5] p-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
-                    {locale === "es" ? "País (Facturación)" : "Billing Country"}
-                  </label>
-                  <select
-                    value={props.billingCountry}
-                    onChange={(e) =>
-                      props.onBillingCountryChange(
-                        e.target.value as SupportedCountry
-                      )
-                    }
-                    className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917]"
-                  >
-                    <option value="MX">México</option>
-                    <option value="US">United States</option>
-                  </select>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
-                    {locale === "es" ? "Estado" : "State"}
-                  </label>
-                  <select
-                    value={props.billingState}
-                    onChange={(e) => props.onBillingStateChange(e.target.value)}
-                    className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917]"
-                  >
-                    {billingGeo.states.map((st) => (
-                      <option key={st.name} value={st.name}>
-                        {st.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
-                    {locale === "es" ? "Ciudad" : "City"}
-                  </label>
-                  <select
-                    value={props.billingCity}
-                    onChange={(e) => props.setBillingCity(e.target.value)}
-                    className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917]"
-                  >
-                    {billingStateObj.cities.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <Select
+                  label={
+                    locale === "es" ? "País (Facturación)" : "Billing Country"
+                  }
+                  value={props.billingCountry}
+                  onChange={(val) =>
+                    props.onBillingCountryChange(val as SupportedCountry)
+                  }
+                  searchable={false}
+                  options={[
+                    { value: "MX", label: "México" },
+                    { value: "US", label: "United States" },
+                  ]}
+                />
+
+                <Select
+                  label={locale === "es" ? "Estado" : "State"}
+                  value={props.billingState}
+                  onChange={props.onBillingStateChange}
+                  options={billingGeo.states.map((st) => ({
+                    value: st.name,
+                    label: st.name,
+                  }))}
+                />
+
+                <Select
+                  label={locale === "es" ? "Ciudad" : "City"}
+                  value={props.billingCity}
+                  onChange={props.setBillingCity}
+                  options={billingStateObj.cities.map((c) => ({
+                    value: c,
+                    label: c,
+                  }))}
+                />
+
                 <Input
                   label={t.store.postalCode}
                   value={props.billingZip}

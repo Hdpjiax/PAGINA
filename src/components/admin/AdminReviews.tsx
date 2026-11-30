@@ -8,6 +8,7 @@ import { useReviewsStore } from "@/store/useReviewsStore";
 import { useCatalogStore } from "@/store/useCatalogStore";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 
 export function AdminReviews() {
   const { locale, t, localize } = useTranslation();
@@ -47,22 +48,12 @@ export function AdminReviews() {
           {t.pages.reviewsPage.writeTitle}
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
-              {t.pages.reviewsPage.selectPiece}
-            </label>
-            <select
-              value={productId}
-              onChange={(e) => setProductId(e.target.value)}
-              className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917]"
-            >
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {localize(p.name)}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label={t.pages.reviewsPage.selectPiece}
+            value={productId}
+            onChange={setProductId}
+            options={products.map((p) => ({ value: p.id, label: localize(p.name) }))}
+          />
           <Input
             label={t.pages.reviewsPage.yourName}
             required
@@ -70,22 +61,16 @@ export function AdminReviews() {
             onChange={(e) => setAuthor(e.target.value)}
             placeholder="Sofía Mendoza"
           />
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
-              {t.pages.reviewsPage.ratingLabel}
-            </label>
-            <select
-              value={rating}
-              onChange={(e) => setRating(e.target.value)}
-              className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917]"
-            >
-              {[5, 4, 3, 2, 1].map((s) => (
-                <option key={s} value={s}>
-                  {s} ★
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label={t.pages.reviewsPage.ratingLabel}
+            value={rating}
+            onChange={setRating}
+            searchable={false}
+            options={[5, 4, 3, 2, 1].map((s) => ({
+              value: String(s),
+              label: `${s} ★`,
+            }))}
+          />
         </div>
         <div className="flex flex-col sm:flex-row gap-3 items-end">
           <div className="flex-1 w-full">

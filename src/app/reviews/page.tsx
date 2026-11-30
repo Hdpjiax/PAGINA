@@ -9,6 +9,7 @@ import { Navbar } from "@/components/store/Navbar";
 import { Footer } from "@/components/store/Footer";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { toast } from "@/components/ui/Toast";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useTranslation } from "@/i18n/useTranslation";
@@ -168,24 +169,14 @@ export default function GlobalReviewsPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#78716C]">
-                  {t.pages.reviewsPage.selectPiece}
-                </label>
-                <select
-                  value={selectedProductId}
-                  onChange={(e) => setSelectedProductId(e.target.value)}
-                  className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-sm text-[#1C1917] focus:border-[#C67D53] focus:outline-none"
-                >
-                  {products
-                    .filter((p) => p.active)
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {localize(p.name)}
-                      </option>
-                    ))}
-                </select>
-              </div>
+              <Select
+                label={t.pages.reviewsPage.selectPiece}
+                value={selectedProductId}
+                onChange={setSelectedProductId}
+                options={products
+                  .filter((p) => p.active)
+                  .map((p) => ({ value: p.id, label: localize(p.name) }))}
+              />
 
               <Input
                 label={t.pages.reviewsPage.yourName}

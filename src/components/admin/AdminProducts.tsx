@@ -7,6 +7,7 @@ import { useTranslation } from "@/i18n/useTranslation";
 import { useCatalogStore } from "@/store/useCatalogStore";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ProductTable } from "@/components/admin/products/ProductTable";
 import { ProductEditorDrawer } from "@/components/admin/products/ProductEditorDrawer";
@@ -74,12 +75,12 @@ export function AdminProducts() {
               leftIcon={<Search className="h-4 w-4" />}
             />
           </div>
-          <select
+          <Select
             value={catFilter}
-            onChange={(e) => setCatFilter(e.target.value as CategorySlug)}
-            className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-4 text-xs font-semibold uppercase tracking-wider text-[#1C1917] focus:border-[#C67D53] focus:outline-none"
-          >
-            {(
+            onChange={(val) => setCatFilter(val as CategorySlug)}
+            searchable={false}
+            className="w-full sm:w-52"
+            options={(
               [
                 "all",
                 "living",
@@ -90,12 +91,8 @@ export function AdminProducts() {
                 "lighting",
                 "decor",
               ] as const
-            ).map((slug) => (
-              <option key={slug} value={slug}>
-                {t.categories[slug]}
-              </option>
-            ))}
-          </select>
+            ).map((slug) => ({ value: slug, label: t.categories[slug] }))}
+          />
         </div>
 
         <Button

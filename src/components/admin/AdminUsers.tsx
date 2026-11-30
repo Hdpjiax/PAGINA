@@ -7,6 +7,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import type { UserRole } from "@/types";
 
 export function AdminUsers() {
@@ -70,14 +71,15 @@ export function AdminUsers() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <select
+          <Select
             value={role}
-            onChange={(e) => setRole(e.target.value as UserRole)}
-            className="h-11 rounded-xl border border-[#E7E2DA] bg-white px-3 text-xs font-semibold uppercase tracking-wider text-[#1C1917]"
-          >
-            <option value="CUSTOMER">CUSTOMER</option>
-            <option value="ADMIN">ADMIN</option>
-          </select>
+            onChange={(val) => setRole(val as UserRole)}
+            searchable={false}
+            options={[
+              { value: "CUSTOMER", label: "CUSTOMER" },
+              { value: "ADMIN", label: "ADMIN" },
+            ]}
+          />
           <Button type="submit" variant="terracotta" size="md">
             <Plus className="h-4 w-4" />
             {t.admin.save}
