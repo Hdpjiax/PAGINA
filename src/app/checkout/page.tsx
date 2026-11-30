@@ -382,8 +382,8 @@ export default function CheckoutPage() {
       }
 
       // payment_intent.status === 'succeeded' (no redirect needed)
-      updateOrderStatus(order.id, "PROCESSING", true);
       if (currentPaymentIntentId) {
+        updateOrderStatus(order.id, "PROCESSING", true, true);
         try {
           const patchRes = await fetch("/api/orders", {
             method: "PATCH",
@@ -418,6 +418,8 @@ export default function CheckoutPage() {
         } catch {
           // Non-fatal: webhook will also populate card details
         }
+      } else {
+        updateOrderStatus(order.id, "PROCESSING", true);
       }
       for (const item of resolvedItems) {
         if (!item.variant) continue;

@@ -13,7 +13,8 @@ interface OrdersState {
   updateOrderStatus: (
     orderId: string,
     status: OrderStatus,
-    paid?: boolean
+    paid?: boolean,
+    localOnly?: boolean
   ) => void;
   setOrderCardDetails: (
     orderId: string,
@@ -137,8 +138,10 @@ export const useOrdersStore = create<OrdersState>()(
         void repository.createOrder(newOrder);
         return newOrder;
       },
-      updateOrderStatus: (orderId, status, paid = false) => {
-        void repository.updateOrderStatus(orderId, status, paid);
+      updateOrderStatus: (orderId, status, paid = false, localOnly = false) => {
+        if (!localOnly) {
+          void repository.updateOrderStatus(orderId, status, paid);
+        }
         set((state) => ({
           orders: state.orders.map((o) =>
             o.id === orderId ? { ...o, status } : o

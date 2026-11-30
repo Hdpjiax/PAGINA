@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import {
   Elements,
@@ -97,17 +97,11 @@ export function PaymentSelector({
   controlRef,
 }: PaymentSelectorProps) {
   const { locale } = useTranslation();
-  const stripeRef = useRef<ReturnType<typeof useStripe>>(null);
-  const elementsRef = useRef<ReturnType<typeof useElements>>(null);
-
   const handleReady = useCallback(
     (
       s: ReturnType<typeof useStripe>,
       e: ReturnType<typeof useElements>
     ) => {
-      stripeRef.current = s;
-      elementsRef.current = e;
-
       controlRef.current = {
         confirmPayment: async (returnUrl: string) => {
           if (!s || !e) return { error: "Stripe not initialised" };
@@ -124,53 +118,6 @@ export function PaymentSelector({
     },
     [controlRef]
   );
-
-  const handleSubmit = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    if (!stripeRef.current || !elementsRef.current) return;
-
-    const result = await stripeRef.current.confirmPayment({
-      elements: elementsRef.current,
-      confirmParams: {
-        return_url: "https://nomahome.us/payment/return",
-      },
-      redirect: "if_required",
-    });
-
-    if (result.error) {
-      alert(result.error.message);
-    } else {
-      // Form successful
-      const cardElement = elementsRef.current.getElement("card");
-      if (!cardElement) {
-        alert("Card element not found");
-        return;
-      }
-
-      const token = await stripeRef.current.createToken(cardElement);
-      if (token.error) {
-        alert(token.error.message);
-      } else {
-        // Send token to server
-        fetch('/api/process-payment', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ stripeToken: token.token.id, email: 'user@example.com' }),
-        }).then((response) => response.json())
-          .then((data) => {
-            console.log(data);
-            alert(data.message);
-          })
-          .catch((error) => {
-            console.error('Error:', error);
-            alert('Error processing payment');
-          });
-      }
-    }
-  }, []);
 
   return (
     <div className="rounded-3xl bg-white p-6 sm:p-8 shadow-[0_12px_40px_-16px_rgba(28,25,23,0.1)]">
@@ -251,7 +198,7 @@ export function PaymentSelector({
           )}
 
           {/* Error state — show exact error, never fall back to redirect text */}
-          {!clientSecretLoading && (clientSecretError || (!clientSecret && !clientSecretLoading)) && clientSecretError && (
+          {!clientSecretLoading && clientSecretError && (
             <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <p className="leading-relaxed">
@@ -283,16 +230,7 @@ export function PaymentSelector({
               stripe={stripePromise}
               options={{ clientSecret, appearance: STRIPE_APPEARANCE }}
             >
-              <form onSubmit={handleSubmit}>
-                <div id="card-element">
-                  {/* A Stripe Element will be inserted here. */}
-                </div>
-
-                {/* Used to display form errors */}
-                <div id="card-errors" role="alert"></div>
-
-                <button type="submit">Submit Payment</button>
-              </form>
+              <PaymentForm onReady={handleReady} />
             </Elements>
           )}
         </div>
