@@ -86,7 +86,7 @@ export const useCartStore = create<CartState>()(
         get().items.reduce((sum, item) => sum + item.quantity, 0),
     }),
     {
-      name: "atelier-cart",
+      name: "noma-cart",
     }
   )
 );

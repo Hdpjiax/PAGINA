@@ -63,7 +63,7 @@ export const useCatalogStore = create<CatalogState>()(
         set({ products: INITIAL_PRODUCTS, categories: INITIAL_CATEGORIES }),
     }),
     {
-      name: "atelier-catalog",
+      name: "noma-catalog",
     }
   )
 );

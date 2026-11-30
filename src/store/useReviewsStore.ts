@@ -104,7 +104,7 @@ export const useReviewsStore = create<ReviewsState>()(
         })),
     }),
     {
-      name: "atelier-reviews",
+      name: "noma-reviews",
     }
   )
 );

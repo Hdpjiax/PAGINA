@@ -39,7 +39,7 @@ export function ShopTheRoom() {
       <div className="mb-6 sm:mb-10 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C67D53]">
-            ATELIER CURATION
+            NOMA CURATION
           </p>
           <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-medium text-[#1C1917]">
             {t.store.shopRoomTitle}

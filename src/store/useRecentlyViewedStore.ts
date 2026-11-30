@@ -22,7 +22,7 @@ export const useRecentlyViewedStore = create<RecentlyViewedState>()(
         }),
     }),
     {
-      name: "atelier-recently-viewed",
+      name: "noma-recently-viewed",
     }
   )
 );

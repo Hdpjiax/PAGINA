@@ -45,7 +45,7 @@ export function AdminPromotions() {
   const [bnrTitleEn, setBnrTitleEn] = useState("");
   const [bnrSubEs, setBnrSubEs] = useState("");
   const [bnrSubEn, setBnrSubEn] = useState("");
-  const [bnrCode, setBnrCode] = useState("ATELIER15");
+  const [bnrCode, setBnrCode] = useState("NOMA15");
   const [bnrCategory, setBnrCategory] = useState<CategorySlug>("living");
   const [bnrImage, setBnrImage] = useState(
     "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1400&q=85"

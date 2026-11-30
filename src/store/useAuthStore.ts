@@ -51,7 +51,7 @@ const SEED_ACCOUNTS: StoredAccount[] = [
     addresses: [
       {
         id: "addr-admin-1",
-        label: "Atelier Studio",
+        label: "NOMA Studio",
         recipientName: "Elena Vance",
         street: "Av. Presidente Masaryk 410, Polanco",
         city: "Ciudad de México",
@@ -248,7 +248,7 @@ export const useAuthStore = create<AuthState>()(
       },
     }),
     {
-      name: "atelier-auth",
+      name: "noma-auth",
     }
   )
 );

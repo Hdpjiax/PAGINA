@@ -19,7 +19,7 @@ export const useLocaleStore = create<LocaleState>()(
         set((state) => ({ locale: state.locale === "es" ? "en" : "es" })),
     }),
     {
-      name: "atelier-locale",
+      name: "noma-locale",
     }
   )
 );

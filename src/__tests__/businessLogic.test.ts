@@ -13,7 +13,7 @@ describe("NOMA HOME Business Logic", () => {
     useAuthStore.getState().logout();
   });
 
-  it("calculates cart totals and validates promo coupons (HOGAR10 / ATELIER15)", () => {
+  it("calculates cart totals and validates promo coupons (HOGAR10 / NOMA15)", () => {
     const cart = useCartStore.getState();
     cart.addItem("prod-01", "v-01-a", 1);
     cart.addItem("prod-18", "v-18-a", 2);
@@ -23,8 +23,8 @@ describe("NOMA HOME Business Logic", () => {
     expect(cart.applyCoupon("HOGAR10")).toBe(true);
     expect(getCouponDiscountRate("HOGAR10")).toBe(0.1);
 
-    expect(cart.applyCoupon("ATELIER15")).toBe(true);
-    expect(getCouponDiscountRate("ATELIER15")).toBe(0.15);
+    expect(cart.applyCoupon("NOMA15")).toBe(true);
+    expect(getCouponDiscountRate("NOMA15")).toBe(0.15);
 
     expect(cart.applyCoupon("INVALID99")).toBe(false);
     expect(getCouponDiscountRate("INVALID99")).toBe(0);

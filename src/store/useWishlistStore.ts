@@ -22,7 +22,7 @@ export const useWishlistStore = create<WishlistState>()(
       isWishlisted: (productId) => get().productIds.includes(productId),
     }),
     {
-      name: "atelier-wishlist",
+      name: "noma-wishlist",
     }
   )
 );

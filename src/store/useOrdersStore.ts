@@ -135,7 +135,7 @@ export const useOrdersStore = create<OrdersState>()(
       },
     }),
     {
-      name: "atelier-orders",
+      name: "noma-orders",
     }
   )
 );

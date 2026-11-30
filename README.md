@@ -66,7 +66,7 @@ Authentication uses **Email + Password only** with immediate sign-in (no email v
 
 ### Active Promo Codes
 - `HOGAR10` — 10% off storewide
-- `ATELIER15` — 15% off Autumn/Winter collection
+- `NOMA15` — 15% off Autumn/Winter collection
 *(Additional codes, announcement bars, and campaign banners can be created live in **Admin Studio → Promociones**).*
 
 ---

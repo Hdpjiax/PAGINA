@@ -389,8 +389,8 @@ export const INITIAL_PRODUCTS: Product[] = [
   },
   {
     id: "prod-11",
-    slug: "comoda-atelier-seis-cajones",
-    name: { es: "Cómoda Atelier 6 Cajones", en: "Atelier 6-Drawer Dresser" },
+    slug: "comoda-noma-seis-cajones",
+    name: { es: "Cómoda Noma 6 Cajones", en: "Noma 6-Drawer Dresser" },
     description: {
       es: "Gran capacidad de almacenamiento con líneas limpias, zoclo remetido y guías ocultas de extracción total.",
       en: "Generous storage dresser with clean architectural lines, recessed plinth, and full-extension concealed glides.",
@@ -420,8 +420,8 @@ export const INITIAL_PRODUCTS: Product[] = [
   // === HOME OFFICE (3) ===
   {
     id: "prod-12",
-    slug: "escritorio-atelier-roble-macizo",
-    name: { es: "Escritorio Atelier Roble Macizo", en: "Atelier Solid Oak Desk" },
+    slug: "escritorio-noma-roble-macizo",
+    name: { es: "Escritorio Noma Roble Macizo", en: "Noma Solid Oak Desk" },
     description: {
       es: "Superficie amplia con bordes suavemente redondeados, bandeja oculta para regletas y dos cajones delgados para papelería.",
       en: "Spacious work surface with softly radiused edges, concealed power-strip tray, and two slim stationery drawers.",
@@ -727,8 +727,8 @@ export const INITIAL_PRODUCTS: Product[] = [
   },
   {
     id: "prod-21",
-    slug: "aplique-pared-atelier-bronce",
-    name: { es: "Aplique de Pared Atelier Bronce", en: "Atelier Bronze Wall Sconce" },
+    slug: "aplique-pared-noma-bronce",
+    name: { es: "Aplique de Pared Noma Bronce", en: "Noma Bronze Wall Sconce" },
     description: {
       es: "Luminaria arquitectónica direccionable ideal para flanquear camas o destacar obras de arte.",
       en: "Directional architectural sconce ideal for flanking headboards or illuminating gallery walls.",

@@ -171,7 +171,7 @@ export const dictionaries = {
       subscribe: "Suscribirme",
       subscribed: "¡Gracias por suscribirte!",
       collections: "Colecciones",
-      company: "Atelier",
+      company: "NOMA HOME",
       about: "Nuestra Historia",
       showrooms: "Showrooms",
       sustainability: "Materiales Nobles",
@@ -219,7 +219,7 @@ export const dictionaries = {
         ],
       },
       shipping: {
-        eyebrow: "ATELIER CLIENT CARE",
+        eyebrow: "NOMA CLIENT CARE",
         title: "Envíos White-Glove, Devoluciones y Garantía",
         trackCta: "Rastrear Pedido",
         browseCta: "Explorar Catálogo",
@@ -272,7 +272,7 @@ export const dictionaries = {
         addedToast: "piezas del ambiente agregadas a tu bolsa",
       },
       reviewsPage: {
-        eyebrow: "EXPERIENCIA ATELIER",
+        eyebrow: "EXPERIENCIA NOMA",
         title: "Reseñas Globales de Clientes",
         subtitle:
           "Opiniones reales sobre materiales, confort y entrega White-Glove en cada pieza de nuestra colección.",
@@ -530,7 +530,7 @@ export const dictionaries = {
       subscribe: "Subscribe",
       subscribed: "Thank you for subscribing!",
       collections: "Collections",
-      company: "Atelier",
+      company: "NOMA HOME",
       about: "Our Story",
       showrooms: "Showrooms",
       sustainability: "Noble Materials",
@@ -578,7 +578,7 @@ export const dictionaries = {
         ],
       },
       shipping: {
-        eyebrow: "ATELIER CLIENT CARE",
+        eyebrow: "NOMA CLIENT CARE",
         title: "White-Glove Delivery, Returns & Warranty",
         trackCta: "Track Order",
         browseCta: "Browse Catalog",
@@ -631,7 +631,7 @@ export const dictionaries = {
         addedToast: "room pieces added to your bag",
       },
       reviewsPage: {
-        eyebrow: "ATELIER EXPERIENCE",
+        eyebrow: "NOMA EXPERIENCE",
         title: "Global Client Reviews",
         subtitle:
           "Verified impressions on noble materials, comfort, and White-Glove delivery across our collection.",

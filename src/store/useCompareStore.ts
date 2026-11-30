@@ -34,7 +34,7 @@ export const useCompareStore = create<CompareState>()(
       closeCompare: () => set({ isCompareOpen: false }),
     }),
     {
-      name: "atelier-compare",
+      name: "noma-compare",
       partialize: (state) => ({ productIds: state.productIds }),
     }
   )

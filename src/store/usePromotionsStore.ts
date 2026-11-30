@@ -64,13 +64,13 @@ const INITIAL_BANNERS: PromoBanner[] = [
       en: "Autumn Sanctuary: Up to 20% Off Living & Dining",
     },
     subtitle: {
-      es: "Combina lino belga, roble europeo y piedra natural. Aplica el código ATELIER15 en tu bolsa para un 15% adicional.",
-      en: "Layer Belgian linen, European oak, and natural stone. Use code ATELIER15 in your bag for an extra 15% off.",
+      es: "Combina lino belga, roble europeo y piedra natural. Aplica el código NOMA15 en tu bolsa para un 15% adicional.",
+      en: "Layer Belgian linen, European oak, and natural stone. Use code NOMA15 in your bag for an extra 15% off.",
     },
     badge: { es: "PROMOCIÓN ACTIVA · -15%", en: "ACTIVE CAMPAIGN · -15%" },
     image:
       "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1400&q=85",
-    couponCode: "ATELIER15",
+    couponCode: "NOMA15",
     discountPercent: 15,
     ctaLabel: { es: "Explorar Sala", en: "Shop Living Room" },
     targetCategory: "living",
@@ -91,7 +91,7 @@ const INITIAL_COUPONS: PromoCoupon[] = [
   },
   {
     id: "cpn-2",
-    code: "ATELIER15",
+    code: "NOMA15",
     discountPercent: 15,
     active: true,
     description: {
@@ -144,7 +144,7 @@ export const usePromotionsStore = create<PromotionsState>()(
       },
     }),
     {
-      name: "atelier-promotions",
+      name: "noma-promotions",
     }
   )
 );
