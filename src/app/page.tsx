@@ -9,7 +9,6 @@ import { Footer } from "@/components/store/Footer";
 import { CategoryTabs } from "@/components/store/CategoryTabs";
 import { ProductCard } from "@/components/store/ProductCard";
 import { ShopTheRoom } from "@/components/store/ShopTheRoom";
-import { QuickViewModal } from "@/components/store/QuickViewModal";
 import { Button } from "@/components/ui/Button";
 import { useTranslation } from "@/i18n/useTranslation";
 import { useCatalogStore } from "@/store/useCatalogStore";
@@ -201,7 +200,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      <QuickViewModal />
       <Footer />
     </div>
   );

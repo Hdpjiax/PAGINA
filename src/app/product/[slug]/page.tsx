@@ -19,7 +19,6 @@ import {
 import { Navbar } from "@/components/store/Navbar";
 import { Footer } from "@/components/store/Footer";
 import { ProductCard } from "@/components/store/ProductCard";
-import { QuickViewModal } from "@/components/store/QuickViewModal";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
@@ -487,7 +486,6 @@ function ProductDetailContent() {
         )}
       </main>
 
-      <QuickViewModal />
       <Footer />
     </div>
   );

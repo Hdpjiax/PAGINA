@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import { StorefrontOverlays } from "@/components/store/StorefrontOverlays";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-[#FAF8F5] text-[#1C1917] font-sans">
         {children}
+        <StorefrontOverlays />
       </body>
     </html>
   );

@@ -17,6 +17,8 @@ import {
 import { useTranslation } from "@/i18n/useTranslation";
 import { useCartStore } from "@/store/useCartStore";
 import { useUIStore } from "@/store/useUIStore";
+import { useAuthStore } from "@/store/useAuthStore";
+import { useWishlistStore } from "@/store/useWishlistStore";
 import { cn, formatPrice } from "@/lib/utils";
 import { useCatalogStore } from "@/store/useCatalogStore";
 
@@ -29,6 +31,11 @@ export function Navbar({ overHero = true }: NavbarProps) {
   const items = useCartStore((s) => s.items);
   const { isSearchOpen, openSearch, closeSearch, openCart, openAuth } =
     useUIStore();
+  const accounts = useAuthStore((s) => s.accounts);
+  const currentUserId = useAuthStore((s) => s.currentUserId);
+  const wishlistIds = useWishlistStore((s) => s.productIds);
+
+  const currentUser = accounts.find((a) => a.id === currentUserId) ?? null;
 
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -85,10 +92,12 @@ export function Navbar({ overHero = true }: NavbarProps) {
   }, [searchQuery, products, t]);
 
   const navLinks = [
-    { href: "#collections", label: t.nav.collections },
-    { href: "#shop-the-room", label: t.nav.shopTheRoom },
-    { href: "#new-arrivals", label: t.nav.newArrivals },
-    { href: "/admin", label: t.nav.admin },
+    { href: "/#collections", label: t.nav.collections },
+    { href: "/#shop-the-room", label: t.nav.shopTheRoom },
+    { href: "/#new-arrivals", label: t.nav.newArrivals },
+    ...(mounted && currentUser?.role === "ADMIN"
+      ? [{ href: "/admin", label: t.nav.admin }]
+      : []),
   ];
 
   return (
@@ -200,28 +209,46 @@ export function Navbar({ overHero = true }: NavbarProps) {
             </div>
 
             {/* Account */}
-            <button
-              type="button"
-              onClick={openAuth}
-              aria-label={t.nav.account}
-              className={cn(
-                "hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer",
-                isTransparent ? "hover:bg-white/15" : "hover:bg-[#E7E2DA]/70"
-              )}
-            >
-              <User className="h-4 w-4" />
-            </button>
+            {mounted && currentUser ? (
+              <Link
+                href="/account"
+                aria-label={t.nav.account}
+                title={currentUser.fullName}
+                className={cn(
+                  "hidden sm:inline-flex relative h-9 w-9 items-center justify-center rounded-full transition-colors",
+                  isTransparent ? "hover:bg-white/15" : "hover:bg-[#E7E2DA]/70"
+                )}
+              >
+                <User className="h-4 w-4" />
+                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#C67D53]" />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={openAuth}
+                aria-label={t.nav.account}
+                className={cn(
+                  "hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer",
+                  isTransparent ? "hover:bg-white/15" : "hover:bg-[#E7E2DA]/70"
+                )}
+              >
+                <User className="h-4 w-4" />
+              </button>
+            )}
 
             {/* Wishlist */}
             <Link
               href="/account?tab=wishlist"
               aria-label={t.nav.wishlist}
               className={cn(
-                "hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors",
+                "hidden sm:inline-flex relative h-9 w-9 items-center justify-center rounded-full transition-colors",
                 isTransparent ? "hover:bg-white/15" : "hover:bg-[#E7E2DA]/70"
               )}
             >
               <Heart className="h-4 w-4" />
+              {mounted && wishlistIds.length > 0 && (
+                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#C67D53]" />
+              )}
             </Link>
 
             {/* Cart Button with Animated Counter */}
