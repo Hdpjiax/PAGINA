@@ -106,7 +106,9 @@ export function AdminOrders() {
                   <p>{order.orderNumber}</p>
                   <p className="text-[11px] font-normal text-[#78716C] tabular-nums">
                     Stripe · {order.currency ?? "USD"}
-                    {order.stripeSessionId
+                    {order.cardLast4
+                      ? ` · ${(order.cardBrand ?? "Card").toUpperCase()} •••• ${order.cardLast4}`
+                      : order.stripeSessionId
                       ? ` (${order.stripeSessionId.slice(0, 12)}…)`
                       : ""}
                   </p>
@@ -309,6 +311,12 @@ export function AdminOrders() {
                     <span className="font-medium text-[#1C1917]">
                       {selectedOrder.paymentMethod} ({selectedOrder.currency ?? "USD"})
                     </span>
+                    {selectedOrder.cardLast4 && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#1C1917] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#FAF8F5]">
+                        {(selectedOrder.cardBrand ?? "CARD").toUpperCase()} ••••{" "}
+                        {selectedOrder.cardLast4}
+                      </span>
+                    )}
                   </div>
                   {selectedOrder.stripePaymentIntentId && (
                     <span className="font-mono text-[10px] text-[#78716C]">

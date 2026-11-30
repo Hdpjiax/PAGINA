@@ -95,6 +95,8 @@ CREATE TABLE IF NOT EXISTS public.orders (
   currency TEXT NOT NULL DEFAULT 'USD' CHECK (currency IN ('USD', 'MXN')),
   coupon_code TEXT,
   stripe_payment_intent_id TEXT,
+  card_brand TEXT,
+  card_last4 TEXT,
   paid_at TIMESTAMPTZ,
   status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

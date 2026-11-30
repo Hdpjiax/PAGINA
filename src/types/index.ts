@@ -134,6 +134,8 @@ export interface Order {
   currency?: "USD" | "MXN";
   stripeSessionId?: string;
   stripePaymentIntentId?: string;
+  cardBrand?: string;
+  cardLast4?: string;
   status: OrderStatus;
   createdAt: string;
 }

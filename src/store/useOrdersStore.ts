@@ -15,6 +15,11 @@ interface OrdersState {
     status: OrderStatus,
     paid?: boolean
   ) => void;
+  setOrderCardDetails: (
+    orderId: string,
+    cardBrand?: string,
+    cardLast4?: string
+  ) => void;
   mergeRemoteOrders: (remoteOrders: Order[]) => void;
 }
 
@@ -135,6 +140,14 @@ export const useOrdersStore = create<OrdersState>()(
         set((state) => ({
           orders: state.orders.map((o) =>
             o.id === orderId ? { ...o, status } : o
+          ),
+        }));
+      },
+      setOrderCardDetails: (orderId, cardBrand, cardLast4) => {
+        if (!cardBrand && !cardLast4) return;
+        set((state) => ({
+          orders: state.orders.map((o) =>
+            o.id === orderId ? { ...o, cardBrand, cardLast4 } : o
           ),
         }));
       },

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { getPaymentIntentCardDetails } from "@/lib/stripe";
 import type { Order, OrderStatus } from "@/types";
 
 function getAdminSupabase() {
@@ -27,6 +28,8 @@ interface SupabaseOrderRow {
   currency?: "USD" | "MXN" | null;
   coupon_code?: string | null;
   stripe_payment_intent_id?: string | null;
+  card_brand?: string | null;
+  card_last4?: string | null;
   status: OrderStatus;
   created_at: string;
 }
@@ -68,6 +71,8 @@ export async function GET() {
       couponCode: row.coupon_code ?? undefined,
       currency: row.currency ?? "USD",
       stripePaymentIntentId: row.stripe_payment_intent_id ?? undefined,
+      cardBrand: row.card_brand ?? undefined,
+      cardLast4: row.card_last4 ?? undefined,
       status: row.status,
       createdAt: row.created_at,
     }));
@@ -106,6 +111,8 @@ export async function POST(req: Request) {
       currency: order.currency ?? "USD",
       coupon_code: order.couponCode ?? null,
       stripe_payment_intent_id: order.stripePaymentIntentId ?? null,
+      card_brand: order.cardBrand ?? null,
+      card_last4: order.cardLast4 ?? null,
       status: order.status,
       created_at: order.createdAt,
     };
@@ -130,20 +137,36 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   const supabase = getAdminSupabase();
-  if (!supabase) {
-    return NextResponse.json({ updated: false, configured: false });
-  }
 
   try {
     const body = (await req.json()) as {
       orderId: string;
       status: OrderStatus;
       paid?: boolean;
+      paymentIntentId?: string;
     };
+
+    const cardDetails = body.paymentIntentId
+      ? await getPaymentIntentCardDetails(body.paymentIntentId)
+      : {};
+
+    if (!supabase) {
+      return NextResponse.json({
+        updated: false,
+        configured: false,
+        ...cardDetails,
+      });
+    }
 
     const updateData: Record<string, unknown> = { status: body.status };
     if (body.paid) {
       updateData.paid_at = new Date().toISOString();
+    }
+    if (cardDetails.cardBrand) {
+      updateData.card_brand = cardDetails.cardBrand;
+    }
+    if (cardDetails.cardLast4) {
+      updateData.card_last4 = cardDetails.cardLast4;
     }
 
     const { error } = await supabase
@@ -153,12 +176,12 @@ export async function PATCH(req: Request) {
 
     if (error) {
       return NextResponse.json(
-        { updated: false, error: error.message },
+        { updated: false, error: error.message, ...cardDetails },
         { status: 200 }
       );
     }
 
-    return NextResponse.json({ updated: true });
+    return NextResponse.json({ updated: true, ...cardDetails });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to update order";
     return NextResponse.json({ updated: false, error: message }, { status: 200 });

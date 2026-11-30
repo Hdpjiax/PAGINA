@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
-import { getStripeClient } from "@/lib/stripe";
+import { getPaymentIntentCardDetails, getStripeClient } from "@/lib/stripe";
 
 export async function POST(req: Request) {
   const stripe = getStripeClient();
@@ -34,15 +34,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
-  // Extract orderId from metadata across both event types
+  // Extract orderId & card details from metadata across both event types
   let orderId: string | undefined;
+  let paymentIntentId: string | undefined;
 
   if (event.type === "payment_intent.succeeded") {
     const pi = event.data.object as Stripe.PaymentIntent;
     orderId = pi.metadata?.orderId;
+    paymentIntentId = pi.id;
   } else if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
     orderId = session.metadata?.orderId;
+    if (typeof session.payment_intent === "string") {
+      paymentIntentId = session.payment_intent;
+    }
   }
 
   if (orderId) {
@@ -51,11 +56,19 @@ export async function POST(req: Request) {
 
     if (supabaseUrl && serviceRoleKey) {
       try {
+        const cardDetails = paymentIntentId
+          ? await getPaymentIntentCardDetails(paymentIntentId)
+          : {};
         const { createClient } = await import("@supabase/supabase-js");
         const adminSupabase = createClient(supabaseUrl, serviceRoleKey);
         await adminSupabase
           .from("orders")
-          .update({ status: "PROCESSING", paid_at: new Date().toISOString() })
+          .update({
+            status: "PROCESSING",
+            paid_at: new Date().toISOString(),
+            ...(cardDetails.cardBrand ? { card_brand: cardDetails.cardBrand } : {}),
+            ...(cardDetails.cardLast4 ? { card_last4: cardDetails.cardLast4 } : {}),
+          })
           .eq("id", orderId);
       } catch {
         // Non-fatal: order may only exist in local store during dev

@@ -64,6 +64,7 @@ export default function CheckoutPage() {
   const currentUserId = useAuthStore((s) => s.currentUserId);
   const createOrder = useOrdersStore((s) => s.createOrder);
   const updateOrderStatus = useOrdersStore((s) => s.updateOrderStatus);
+  const setOrderCardDetails = useOrdersStore((s) => s.setOrderCardDetails);
 
   const currentUser = accounts.find((a) => a.id === currentUserId) ?? null;
   const defaultAddr =
@@ -369,6 +370,33 @@ export default function CheckoutPage() {
 
       // payment_intent.status === 'succeeded' (no redirect needed)
       updateOrderStatus(order.id, "PROCESSING", true);
+      if (currentPaymentIntentId) {
+        try {
+          const patchRes = await fetch("/api/orders", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              orderId: order.id,
+              status: "PROCESSING",
+              paid: true,
+              paymentIntentId: currentPaymentIntentId,
+            }),
+          });
+          const patchData = (await patchRes.json()) as {
+            cardBrand?: string;
+            cardLast4?: string;
+          };
+          if (patchData.cardBrand || patchData.cardLast4) {
+            setOrderCardDetails(
+              order.id,
+              patchData.cardBrand,
+              patchData.cardLast4
+            );
+          }
+        } catch {
+          // Non-fatal: webhook will also populate card details
+        }
+      }
       for (const item of resolvedItems) {
         if (!item.variant) continue;
         updateProduct(item.product.id, {
