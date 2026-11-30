@@ -494,17 +494,6 @@ export function PaymentSelector({
               </div>
               <PayPalButtons
                 style={{ layout: "horizontal", height: 42, tagline: false }}
-                createOrder={createPayPalOrder}
-                onApprove={async (data) => {
-                  await onPayPalApprove(data.orderID);
-                }}
-                onError={(err) => {
-                  const msg =
-                    err instanceof Error
-                      ? err.message
-                      : "PayPal checkout error";
-                  onPayPalError(msg);
-                }}
               />
             </div>
           </PayPalScriptProvider>
