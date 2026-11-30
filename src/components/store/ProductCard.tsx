@@ -1,0 +1,185 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { motion } from "framer-motion";
+import { Eye, Heart, Star } from "lucide-react";
+import type { Product } from "@/types";
+import { useTranslation } from "@/i18n/useTranslation";
+import { useUIStore } from "@/store/useUIStore";
+import { useWishlistStore } from "@/store/useWishlistStore";
+import { Badge } from "@/components/ui/Badge";
+import { cn, formatPrice } from "@/lib/utils";
+
+interface ProductCardProps {
+  product: Product;
+  index?: number;
+}
+
+export function ProductCard({ product, index = 0 }: ProductCardProps) {
+  const { locale, t, localize } = useTranslation();
+  const openQuickView = useUIStore((s) => s.openQuickView);
+  const toggleWishlist = useWishlistStore((s) => s.toggleWishlist);
+  const isWishlisted = useWishlistStore((s) => s.isWishlisted(product.id));
+
+  const [selectedVariantId, setSelectedVariantId] = useState(
+    product.variants[0]?.id ?? ""
+  );
+  const [isHovered, setIsHovered] = useState(false);
+
+  const selectedVariant =
+    product.variants.find((v) => v.id === selectedVariantId) ??
+    product.variants[0];
+
+  const primaryImage = selectedVariant?.image || product.images[0];
+  const secondaryImage =
+    product.images.find((img) => img !== primaryImage) || product.images[0];
+
+  const discountPct =
+    product.compareAtPrice && product.compareAtPrice > product.price
+      ? Math.round(
+          ((product.compareAtPrice - product.price) / product.compareAtPrice) *
+            100
+        )
+      : null;
+
+  return (
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+      transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.25) }}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      className="group flex flex-col"
+    >
+      {/* Image Frame */}
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-[#E7E2DA]/55">
+        <Link
+          href={`/product/${product.slug}`}
+          className="block h-full w-full relative"
+        >
+          <Image
+            src={primaryImage}
+            alt={localize(product.name)}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            className={cn(
+              "object-cover transition-all duration-500 ease-out group-hover:scale-105",
+              isHovered && secondaryImage !== primaryImage
+                ? "opacity-0"
+                : "opacity-100"
+            )}
+          />
+          {secondaryImage !== primaryImage && (
+            <Image
+              src={secondaryImage}
+              alt={`${localize(product.name)} - detail`}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+              className={cn(
+                "object-cover transition-all duration-500 ease-out group-hover:scale-105",
+                isHovered ? "opacity-100" : "opacity-0"
+              )}
+            />
+          )}
+        </Link>
+
+        {/* Top Badges */}
+        <div className="pointer-events-none absolute top-3 left-3 flex flex-col gap-1.5">
+          {product.isNew && <Badge variant="new">{t.store.newBadge}</Badge>}
+          {discountPct && <Badge variant="sale">-{discountPct}%</Badge>}
+        </div>
+
+        {/* Wishlist Heart */}
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.85 }}
+          onClick={() => toggleWishlist(product.id)}
+          aria-label={t.nav.wishlist}
+          className={cn(
+            "absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition-colors cursor-pointer shadow-sm",
+            isWishlisted
+              ? "bg-[#C67D53] text-[#FAF8F5]"
+              : "bg-[#FAF8F5]/85 text-[#1C1917] hover:bg-white"
+          )}
+        >
+          <Heart
+            className={cn("h-4 w-4", isWishlisted && "fill-current")}
+          />
+        </motion.button>
+
+        {/* Floating Quick View Button (SHEIN conversion speed + Editorial finish) */}
+        <div className="absolute inset-x-3 bottom-3 flex justify-center transition-all duration-300 sm:translate-y-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100">
+          <button
+            type="button"
+            onClick={() => openQuickView(product.id)}
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FAF8F5]/95 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#1C1917] shadow-lg backdrop-blur-md transition-colors hover:bg-[#1C1917] hover:text-[#FAF8F5] cursor-pointer"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            {t.store.quickView}
+          </button>
+        </div>
+      </div>
+
+      {/* Product Info */}
+      <div className="mt-3.5 flex flex-col gap-1.5">
+        <div className="flex items-start justify-between gap-2">
+          <Link
+            href={`/product/${product.slug}`}
+            className="font-serif text-base font-medium leading-snug text-[#1C1917] transition-colors hover:text-[#C67D53] line-clamp-1"
+          >
+            {localize(product.name)}
+          </Link>
+          <div className="flex shrink-0 items-baseline gap-1.5 text-sm">
+            <span className="font-semibold text-[#1C1917]">
+              {formatPrice(product.price, locale)}
+            </span>
+            {product.compareAtPrice && (
+              <span className="text-xs text-[#78716C] line-through">
+                {formatPrice(product.compareAtPrice, locale)}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-[#78716C]">
+            {t.categories[product.category]}
+          </span>
+          <span className="inline-flex items-center gap-1 text-xs text-[#78716C]">
+            <Star className="h-3 w-3 fill-[#C67D53] text-[#C67D53]" />
+            {product.rating.toFixed(1)}
+          </span>
+        </div>
+
+        {/* Real-time Swatches */}
+        {product.variants.length > 0 && (
+          <div className="mt-1 flex items-center gap-2">
+            {product.variants.map((variant) => {
+              const active = variant.id === selectedVariant?.id;
+              return (
+                <button
+                  key={variant.id}
+                  type="button"
+                  title={localize(variant.name)}
+                  aria-label={localize(variant.name)}
+                  onClick={() => setSelectedVariantId(variant.id)}
+                  className={cn(
+                    "h-4 w-4 rounded-full border transition-transform cursor-pointer",
+                    active
+                      ? "scale-110 ring-2 ring-[#1C1917] ring-offset-2 ring-offset-[#FAF8F5]"
+                      : "border-[#1C1917]/20 hover:scale-110"
+                  )}
+                  style={{ backgroundColor: variant.colorHex }}
+                />
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </motion.article>
+  );
+}

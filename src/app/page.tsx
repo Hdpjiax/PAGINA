@@ -1,18 +1,41 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useSyncExternalStore } from "react";
 import Image from "next/image";
-import { motion } from "framer-motion";
-import { ArrowDown, ArrowRight, Sparkles } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowDown, ArrowRight, Sparkles, ShieldCheck, Truck, Award } from "lucide-react";
 import { Navbar } from "@/components/store/Navbar";
 import { Footer } from "@/components/store/Footer";
+import { CategoryTabs } from "@/components/store/CategoryTabs";
+import { ProductCard } from "@/components/store/ProductCard";
+import { ShopTheRoom } from "@/components/store/ShopTheRoom";
+import { QuickViewModal } from "@/components/store/QuickViewModal";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
-import { ProductCardSkeleton } from "@/components/ui/Skeleton";
 import { useTranslation } from "@/i18n/useTranslation";
+import { useCatalogStore } from "@/store/useCatalogStore";
+import { useUIStore } from "@/store/useUIStore";
 
 export default function HomePage() {
-  const { t } = useTranslation();
+  const { locale, t } = useTranslation();
+  const products = useCatalogStore((s) => s.products);
+  const activeCategory = useUIStore((s) => s.activeCategory);
+
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+
+  const filteredProducts = useMemo(() => {
+    const active = products.filter((p) => p.active);
+    if (activeCategory === "all") return active;
+    return active.filter((p) => p.category === activeCategory);
+  }, [products, activeCategory]);
+
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    el?.scrollIntoView({ behavior: "smooth" });
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
@@ -51,13 +74,18 @@ export default function HomePage() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Button variant="terracotta" size="lg">
+              <Button
+                variant="terracotta"
+                size="lg"
+                onClick={() => scrollToSection("collections")}
+              >
                 {t.hero.ctaPrimary}
                 <ArrowRight className="h-4 w-4" />
               </Button>
               <Button
                 variant="outline"
                 size="lg"
+                onClick={() => scrollToSection("shop-the-room")}
                 className="border-white/35 text-[#FAF8F5] hover:border-white hover:bg-white/10"
               >
                 {t.hero.ctaSecondary}
@@ -72,38 +100,108 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Phase 1 Design System & i18n Foundation Preview */}
+      {/* Catalog Section with Animated Category Tabs */}
       <section
         id="collections"
         className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8"
       >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-[#E7E2DA] pb-8">
-          <div>
-            <Badge variant="terracotta">{t.brand.tagline}</Badge>
-            <h2 className="mt-3 font-serif text-3xl sm:text-4xl font-medium text-[#1C1917]">
-              {t.store.featuredTitle}
-            </h2>
-            <p className="mt-2 max-w-xl text-sm text-[#78716C]">
-              {t.store.featuredSubtitle}
+        <div className="flex flex-col gap-6 border-b border-[#E7E2DA] pb-8">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C67D53]">
+                {t.brand.tagline}
+              </p>
+              <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-medium text-[#1C1917]">
+                {t.store.featuredTitle}
+              </h2>
+              <p className="mt-2 max-w-xl text-sm text-[#78716C]">
+                {t.store.featuredSubtitle}
+              </p>
+            </div>
+
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#78716C]">
+              {t.store.showing}{" "}
+              <span className="font-semibold text-[#1C1917]">
+                {mounted ? filteredProducts.length : 24}
+              </span>{" "}
+              {t.store.pieces}
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="new">{t.store.newBadge}</Badge>
-            <Badge variant="sale">{t.store.saveBadge} 20%</Badge>
-            <Badge variant="outline">{t.store.inStock}</Badge>
-          </div>
+          <CategoryTabs />
         </div>
 
-        {/* Skeleton Grid Preview for Phase 2 Catalog */}
-        <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          <ProductCardSkeleton />
-          <ProductCardSkeleton />
-          <ProductCardSkeleton />
-          <ProductCardSkeleton />
+        {/* Product Grid */}
+        <motion.div
+          layout
+          id="new-arrivals"
+          className="mt-10 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          <AnimatePresence mode="popLayout">
+            {filteredProducts.map((product, index) => (
+              <ProductCard key={product.id} product={product} index={index} />
+            ))}
+          </AnimatePresence>
+        </motion.div>
+      </section>
+
+      {/* Shop the Room Interactive Scene */}
+      <ShopTheRoom />
+
+      {/* Editorial Value Pillars */}
+      <section className="border-y border-[#E7E2DA] bg-[#F3EFE9]/70">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-14 sm:grid-cols-3 sm:px-6 lg:px-8">
+          <div className="flex items-start gap-4">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1C1917] text-[#FAF8F5]">
+              <Award className="h-5 w-5 text-[#C67D53]" />
+            </div>
+            <div>
+              <h3 className="font-serif text-lg font-medium text-[#1C1917]">
+                {locale === "es" ? "Materiales Certificados" : "Certified Noble Materials"}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[#78716C]">
+                {locale === "es"
+                  ? "Roble europeo FSC, lino belga y piedra travertino seleccionada pieza por pieza."
+                  : "FSC European oak, Belgian linen, and hand-selected natural travertine."}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-4">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1C1917] text-[#FAF8F5]">
+              <Truck className="h-5 w-5 text-[#C67D53]" />
+            </div>
+            <div>
+              <h3 className="font-serif text-lg font-medium text-[#1C1917]">
+                {locale === "es" ? "Entrega White-Glove" : "White-Glove Delivery"}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[#78716C]">
+                {locale === "es"
+                  ? "Envío gratuito en pedidos mayores a $1,200 USD con armado en tu habitación."
+                  : "Complimentary delivery over $1,200 USD with in-room placement."}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-4">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1C1917] text-[#FAF8F5]">
+              <ShieldCheck className="h-5 w-5 text-[#C67D53]" />
+            </div>
+            <div>
+              <h3 className="font-serif text-lg font-medium text-[#1C1917]">
+                {locale === "es" ? "Garantía Estructural 5 Años" : "5-Year Structural Warranty"}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[#78716C]">
+                {locale === "es"
+                  ? "Respaldo total en ensambles de madera maciza, herrajes y tapicería."
+                  : "Full coverage across solid wood joinery, hardware, and upholstery."}
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
+      <QuickViewModal />
       <Footer />
     </div>
   );

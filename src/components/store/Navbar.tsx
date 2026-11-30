@@ -18,7 +18,7 @@ import { useTranslation } from "@/i18n/useTranslation";
 import { useCartStore } from "@/store/useCartStore";
 import { useUIStore } from "@/store/useUIStore";
 import { cn, formatPrice } from "@/lib/utils";
-import { PREVIEW_SEARCH_ITEMS } from "@/data/previewSearch";
+import { useCatalogStore } from "@/store/useCatalogStore";
 
 interface NavbarProps {
   overHero?: boolean;
@@ -66,16 +66,23 @@ export function Navbar({ overHero = true }: NavbarProps) {
 
   const isTransparent = overHero && !scrolled && !isSearchOpen;
 
+  const products = useCatalogStore((s) => s.products);
+
   const searchResults = useMemo(() => {
+    const activeProducts = products.filter((p) => p.active);
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return PREVIEW_SEARCH_ITEMS.slice(0, 4);
-    return PREVIEW_SEARCH_ITEMS.filter(
-      (item) =>
-        item.name.es.toLowerCase().includes(q) ||
-        item.name.en.toLowerCase().includes(q) ||
-        t.categories[item.category].toLowerCase().includes(q)
-    );
-  }, [searchQuery, t]);
+    if (!q) return activeProducts.slice(0, 4);
+    return activeProducts
+      .filter(
+        (item) =>
+          item.name.es.toLowerCase().includes(q) ||
+          item.name.en.toLowerCase().includes(q) ||
+          item.materials.es.toLowerCase().includes(q) ||
+          item.materials.en.toLowerCase().includes(q) ||
+          t.categories[item.category].toLowerCase().includes(q)
+      )
+      .slice(0, 6);
+  }, [searchQuery, products, t]);
 
   const navLinks = [
     { href: "#collections", label: t.nav.collections },
@@ -306,7 +313,7 @@ export function Navbar({ overHero = true }: NavbarProps) {
                       >
                         <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#E7E2DA]">
                           <Image
-                            src={item.image}
+                            src={item.images[0]}
                             alt={localize(item.name)}
                             fill
                             sizes="56px"
