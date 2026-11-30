@@ -126,14 +126,14 @@ export function PaymentSelector({
   );
 
   return (
-    <div className="rounded-3xl border border-[#E7E2DA] bg-white p-6 sm:p-8 shadow-sm">
+    <div className="rounded-3xl bg-white p-6 sm:p-8 shadow-[0_12px_40px_-16px_rgba(28,25,23,0.1)]">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-serif text-xl font-medium text-[#1C1917]">
           2.{" "}
           {locale === "es" ? "Método de Pago" : "Payment Method"}
         </h2>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-800">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3EFE9] px-3 py-1 text-[11px] font-semibold text-emerald-800">
           <ShieldCheck className="h-3.5 w-3.5" />
           Stripe Secure · On-Page
         </span>
@@ -142,7 +142,7 @@ export function PaymentSelector({
       <motion.div
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mt-5 rounded-2xl border border-[#E7E2DA] bg-[#FAF8F5] p-5 space-y-5"
+        className="mt-5 rounded-2xl bg-[#FAF8F5] p-5 space-y-5"
       >
         {/* ── USD / MXN toggle ── */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -156,22 +156,36 @@ export function PaymentSelector({
                 : "Fixed exchange rate: 1 USD = $20 MXN"}
             </p>
           </div>
-          <div className="inline-flex rounded-full border border-[#E7E2DA] bg-white p-1">
-            {(["USD", "MXN"] as const).map((cur) => (
-              <button
-                key={cur}
-                type="button"
-                onClick={() => setStripeCurrency(cur)}
-                className={cn(
-                  "rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer tabular-nums",
-                  stripeCurrency === cur
-                    ? "bg-[#1C1917] text-[#FAF8F5]"
-                    : "text-[#78716C] hover:text-[#1C1917]"
-                )}
-              >
-                {cur}
-              </button>
-            ))}
+          <div className="inline-flex rounded-full bg-[#F3EFE9] p-1 shadow-inner">
+            {(["USD", "MXN"] as const).map((cur) => {
+              const active = stripeCurrency === cur;
+              return (
+                <button
+                  key={cur}
+                  type="button"
+                  onClick={() => setStripeCurrency(cur)}
+                  className={cn(
+                    "relative z-10 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer tabular-nums",
+                    active
+                      ? "text-[#FAF8F5]"
+                      : "text-[#78716C] hover:text-[#1C1917]"
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="payment-currency-pill"
+                      transition={{
+                        type: "spring",
+                        stiffness: 420,
+                        damping: 32,
+                      }}
+                      className="absolute inset-0 -z-10 rounded-full bg-[#1C1917] shadow-sm"
+                    />
+                  )}
+                  {cur}
+                </button>
+              );
+            })}
           </div>
         </div>
 

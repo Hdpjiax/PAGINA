@@ -113,7 +113,7 @@ export function CartDrawer() {
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ type: "spring", stiffness: 360, damping: 34 }}
             onClick={(e) => e.stopPropagation()}
             className="flex h-full w-full max-w-md flex-col bg-[#FAF8F5] shadow-2xl border-l border-[#E7E2DA]"
           >

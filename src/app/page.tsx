@@ -53,6 +53,8 @@ export default function HomePage() {
   });
   const heroTextY = useTransform(scrollYProgress, [0, 1], [0, 70]);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.25]);
+  const heroMediaScale = useTransform(scrollYProgress, [0, 1], [1, 1.09]);
+  const heroMediaY = useTransform(scrollYProgress, [0, 1], [0, 45]);
 
   const featuredProducts = useMemo(() => {
     const active = products.filter((p) => p.active);
@@ -105,19 +107,24 @@ export default function HomePage() {
       {/* Editorial Video Hero Section with Scroll Parallax */}
       <section
         ref={heroRef}
-        className="relative flex min-h-[72vh] sm:min-h-[92vh] items-center overflow-hidden bg-[#1C1917]"
+        className="relative flex min-h-[76vh] sm:min-h-[92vh] items-center overflow-hidden bg-[#1C1917]"
       >
-        <video
-          ref={videoRef}
-          autoPlay
-          muted
-          loop
-          playsInline
-          poster={HERO_POSTER_URL}
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-75"
+        <motion.div
+          style={{ scale: heroMediaScale, y: heroMediaY }}
+          className="absolute inset-0 will-change-transform"
         >
-          <source src={HERO_VIDEO_URL} type="video/mp4" />
-        </video>
+          <video
+            ref={videoRef}
+            autoPlay
+            muted
+            loop
+            playsInline
+            poster={HERO_POSTER_URL}
+            className="h-full w-full object-cover object-center opacity-75"
+          >
+            <source src={HERO_VIDEO_URL} type="video/mp4" />
+          </video>
+        </motion.div>
 
         <div className="absolute inset-0 bg-gradient-to-t from-[#1C1917]/85 via-[#1C1917]/35 to-[#1C1917]/50" />
 
@@ -128,13 +135,13 @@ export default function HomePage() {
           <motion.div
             initial={{ opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
             className="max-w-2xl"
           >
             <motion.span
               initial={{ opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.15, duration: 0.6 }}
+              transition={{ delay: 0.12, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
               className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#FAF8F5] backdrop-blur-md"
             >
               <Sparkles className="h-3.5 w-3.5 text-[#C67D53]" />
@@ -142,27 +149,27 @@ export default function HomePage() {
             </motion.span>
 
             <motion.h1
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.25, duration: 0.7 }}
+              transition={{ delay: 0.22, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
               className="mt-6 font-serif text-4xl leading-[1.06] font-medium tracking-tight text-[#FAF8F5] sm:text-6xl lg:text-[66px]"
             >
               {t.hero.title}
             </motion.h1>
 
             <motion.p
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.35, duration: 0.7 }}
+              transition={{ delay: 0.34, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
               className="mt-5 max-w-xl text-base leading-relaxed text-[#E7E2DA]/90 sm:text-lg"
             >
               {t.hero.subtitle}
             </motion.p>
 
             <motion.div
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.45, duration: 0.7 }}
+              transition={{ delay: 0.46, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
               className="mt-8 flex flex-wrap items-center gap-4"
             >
               <Button
@@ -214,7 +221,7 @@ export default function HomePage() {
       {/* Catalog Section with Animated Category Tabs */}
       <section
         id="collections"
-        className="mx-auto w-full max-w-7xl px-3.5 py-10 sm:px-6 sm:py-16 lg:px-8"
+        className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8 lg:py-32"
       >
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -312,13 +319,13 @@ export default function HomePage() {
       <ShopTheRoom />
 
       {/* Editorial Value Pillars */}
-      <section className="border-y border-[#E7E2DA] bg-[#F3EFE9]/70">
+      <section className="bg-[#F3EFE9]/85">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.6 }}
-          className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-14 sm:grid-cols-3 sm:px-6 lg:px-8"
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-16 sm:grid-cols-3 sm:px-6 sm:py-24 lg:px-8"
         >
           <div className="flex items-start gap-4">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1C1917] text-[#FAF8F5]">

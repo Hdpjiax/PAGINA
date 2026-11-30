@@ -135,7 +135,7 @@ export function Navbar({ overHero = true }: NavbarProps) {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label={t.nav.menu}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-current/10 lg:hidden cursor-pointer"
+              className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full transition-colors hover:bg-current/10 lg:hidden cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -167,7 +167,7 @@ export function Navbar({ overHero = true }: NavbarProps) {
               onClick={openSearch}
               aria-label={t.nav.searchPlaceholder}
               className={cn(
-                "inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs transition-colors cursor-pointer",
+                "inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full px-3 py-2 text-xs transition-colors cursor-pointer",
                 isTransparent
                   ? "hover:bg-white/15"
                   : "hover:bg-[#E7E2DA]/70"
@@ -179,10 +179,10 @@ export function Navbar({ overHero = true }: NavbarProps) {
               </span>
             </button>
 
-            {/* Animated ES / EN Language Switcher */}
+            {/* Animated ES / EN Language Switcher (Desktop/Tablet) */}
             <div
               className={cn(
-                "relative flex items-center rounded-full p-0.5 border text-[11px] font-semibold tracking-wider",
+                "hidden sm:flex relative items-center rounded-full p-0.5 border text-[11px] font-semibold tracking-wider",
                 isTransparent
                   ? "border-white/30 bg-white/10"
                   : "border-[#E7E2DA] bg-[#F3EFE9]"
@@ -272,7 +272,7 @@ export function Navbar({ overHero = true }: NavbarProps) {
               onClick={openCart}
               aria-label={t.nav.cart}
               className={cn(
-                "relative inline-flex h-9 items-center gap-1.5 rounded-full px-3 transition-colors cursor-pointer",
+                "relative inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3.5 transition-colors cursor-pointer",
                 isTransparent
                   ? "bg-white/15 hover:bg-white/25"
                   : "bg-[#1C1917] text-[#FAF8F5] hover:bg-[#2F2A27]"

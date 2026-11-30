@@ -18,8 +18,8 @@ export function CategoryTabs() {
     .sort((a, b) => a.order - b.order);
 
   return (
-    <div className="w-full overflow-x-auto pb-2 scrollbar-none">
-      <div className="inline-flex min-w-max items-center gap-1.5 rounded-full border border-[#E7E2DA] bg-[#F3EFE9]/80 p-1.5 backdrop-blur-sm">
+    <div className="w-full overflow-x-auto no-scrollbar px-5 sm:px-8 pb-2 md:flex md:justify-center">
+      <div className="inline-flex min-w-max items-center gap-1.5 rounded-full bg-[#F3EFE9]/90 p-1.5 backdrop-blur-sm shadow-[0_2px_12px_-4px_rgba(28,25,23,0.08)]">
         {visibleCategories.map((cat) => {
           const targetHref = `/collections/${cat.slug}`;
           const isActive =

@@ -88,7 +88,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             onError={() => setImgError(true)}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
             className={cn(
-              "object-cover transition-all duration-500 ease-out group-hover:scale-105",
+              "object-cover transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]",
               isHovered && secondaryImage !== primaryImage
                 ? "opacity-0"
                 : "opacity-100"
@@ -101,7 +101,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
               fill
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
               className={cn(
-                "object-cover transition-all duration-500 ease-out group-hover:scale-105",
+                "object-cover transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]",
                 isHovered ? "opacity-100" : "opacity-0"
               )}
             />
@@ -213,7 +213,10 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
                 colorHex={variant.colorHex}
                 label={localize(variant.name)}
                 active={variant.id === selectedVariant?.id}
-                onClick={() => setSelectedVariantId(variant.id)}
+                onClick={() => {
+                  setSelectedVariantId(variant.id);
+                  setImgError(false);
+                }}
                 size="sm"
               />
             ))}

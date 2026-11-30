@@ -383,7 +383,7 @@ export default function CheckoutPage() {
     <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
       <Navbar overHero={false} />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-32 pb-20 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-8 lg:px-12 pt-32 pb-24">
         {resolvedItems.length === 0 ? (
           <div className="mx-auto max-w-md py-16 text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F3EFE9] text-[#C67D53]">
@@ -428,9 +428,9 @@ export default function CheckoutPage() {
             <form
               onSubmit={handlePlaceOrder}
               noValidate
-              className="grid grid-cols-1 gap-10 lg:grid-cols-12"
+              className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12"
             >
-              <div className="space-y-8 lg:col-span-7">
+              <div className="space-y-8 lg:col-span-7 min-w-0">
                 <ShippingForm
                   recipientName={recipientName}
                   setRecipientName={setRecipientName}
@@ -485,7 +485,7 @@ export default function CheckoutPage() {
                 />
               </div>
 
-              <div className="lg:col-span-5">
+              <div className="lg:col-span-5 min-w-0">
                 <OrderSummaryCard
                   items={resolvedItems}
                   subtotal={subtotal}

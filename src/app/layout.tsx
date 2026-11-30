@@ -50,9 +50,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
-      className={`${playfair.variable} ${plusJakarta.variable} h-full`}
+      className={`${playfair.variable} ${plusJakarta.variable} h-full overflow-x-clip`}
     >
-      <body className="min-h-full flex flex-col bg-[#FAF8F5] text-[#1C1917] font-sans">
+      <body className="min-h-full flex flex-col bg-[#FAF8F5] text-[#1C1917] font-sans overflow-x-clip">
         {children}
         <StorefrontOverlays />
       </body>

@@ -34,7 +34,7 @@ export function ShopTheRoom() {
   return (
     <section
       id="shop-the-room"
-      className="mx-auto w-full max-w-7xl px-4 py-12 sm:py-20 sm:px-6 lg:px-8"
+      className="mx-auto w-full max-w-7xl px-4 py-16 sm:py-24 lg:py-32 sm:px-6 lg:px-8"
     >
       <div className="mb-6 sm:mb-10 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>

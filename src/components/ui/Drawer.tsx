@@ -55,7 +55,7 @@ export function Drawer({
             initial={{ x: initialX }}
             animate={{ x: 0 }}
             exit={{ x: initialX }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ type: "spring", stiffness: 360, damping: 34 }}
             onClick={(e) => e.stopPropagation()}
             className={cn(
               "flex h-full w-full max-w-md flex-col bg-[#FAF8F5] shadow-2xl border-[#E7E2DA]",

@@ -2,6 +2,7 @@
 
 import React, { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   LayoutDashboard,
   Package,
@@ -153,12 +154,23 @@ export default function AdminStudioPage() {
                   type="button"
                   onClick={() => setSection(item.id)}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer",
+                    "relative z-10 flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer",
                     active
-                      ? "bg-[#C67D53] text-[#FAF8F5]"
+                      ? "text-[#FAF8F5]"
                       : "text-[#E7E2DA]/75 hover:bg-white/10 hover:text-white"
                   )}
                 >
+                  {active && (
+                    <motion.span
+                      layoutId="admin-active-nav"
+                      transition={{
+                        type: "spring",
+                        stiffness: 420,
+                        damping: 34,
+                      }}
+                      className="absolute inset-0 -z-10 rounded-xl bg-[#C67D53]"
+                    />
+                  )}
                   <Icon className="h-4 w-4 shrink-0" />
                   {!collapsed && <span>{item.label}</span>}
                 </button>

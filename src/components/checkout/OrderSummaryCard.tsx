@@ -46,7 +46,7 @@ export function OrderSummaryCard({
   const currency = currencyProp ?? localeCurrency;
 
   return (
-    <div className="sticky top-28 rounded-3xl border border-[#E7E2DA] bg-white p-6 sm:p-8 shadow-sm">
+    <div className="sticky top-28 w-full min-w-0 rounded-3xl bg-white p-6 sm:p-8 shadow-[0_12px_40px_-16px_rgba(28,25,23,0.1)]">
       <h2 className="font-serif text-xl font-medium text-[#1C1917]">
         {t.checkout.summaryTitle}
       </h2>
