@@ -307,16 +307,16 @@ export function Navbar({ overHero = true }: NavbarProps) {
           </div>
         </div>
 
-        {/* Immersive Category Tabs Strip in Navbar */}
+        {/* Immersive Category Tabs Strip in Navbar (scrollable on mobile, centered on desktop) */}
         <div
           className={cn(
-            "hidden lg:block border-t transition-colors duration-300",
+            "border-t transition-colors duration-300 overflow-x-auto scrollbar-none",
             isTransparent
               ? "border-white/15 bg-[#1C1917]/25 backdrop-blur-sm"
               : "border-[#E7E2DA]/80 bg-[#FAF8F5]/90"
           )}
         >
-          <div className="mx-auto flex max-w-7xl items-center justify-center gap-1.5 px-6 py-2">
+          <div className="mx-auto flex min-w-max max-w-7xl items-center justify-start lg:justify-center gap-1.5 px-4 sm:px-6 py-1.5 sm:py-2">
             {visibleCategories.map((cat) => {
               const isActive = activeCategory === cat.slug;
               return (

@@ -47,6 +47,7 @@ export default function HomePage() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
   const [videoPlaying, setVideoPlaying] = useState(true);
+  const [showAllProducts, setShowAllProducts] = useState(false);
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -60,6 +61,11 @@ export default function HomePage() {
     if (activeCategory === "all") return active;
     return active.filter((p) => p.category === activeCategory);
   }, [products, activeCategory]);
+
+  const displayedProducts = useMemo(() => {
+    if (activeCategory !== "all" || showAllProducts) return filteredProducts;
+    return filteredProducts.slice(0, 8);
+  }, [filteredProducts, activeCategory, showAllProducts]);
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -85,7 +91,7 @@ export default function HomePage() {
       {/* Editorial Video Hero Section with Scroll Parallax */}
       <section
         ref={heroRef}
-        className="relative flex min-h-[94vh] items-center overflow-hidden bg-[#1C1917]"
+        className="relative flex min-h-[72vh] sm:min-h-[92vh] items-center overflow-hidden bg-[#1C1917]"
       >
         <video
           ref={videoRef}
@@ -194,7 +200,7 @@ export default function HomePage() {
       {/* Catalog Section with Animated Category Tabs */}
       <section
         id="collections"
-        className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8"
+        className="mx-auto w-full max-w-7xl px-3.5 py-10 sm:px-6 sm:py-16 lg:px-8"
       >
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -236,18 +242,36 @@ export default function HomePage() {
           <CategoryTabs />
         </motion.div>
 
-        {/* Product Grid */}
+        {/* Product Grid: 2 columns on mobile to cut scroll depth in half */}
         <motion.div
           layout
           id="new-arrivals"
-          className="mt-10 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-6 sm:mt-10 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4"
         >
           <AnimatePresence mode="popLayout">
-            {filteredProducts.map((product, index) => (
+            {displayedProducts.map((product, index) => (
               <ProductCard key={product.id} product={product} index={index} />
             ))}
           </AnimatePresence>
         </motion.div>
+
+        {activeCategory === "all" && filteredProducts.length > 8 && (
+          <div className="mt-10 flex justify-center">
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => setShowAllProducts((v) => !v)}
+            >
+              {showAllProducts
+                ? locale === "es"
+                  ? "Mostrar menos"
+                  : "Show less"
+                : locale === "es"
+                  ? `Ver todas las piezas (${filteredProducts.length})`
+                  : `View all pieces (${filteredProducts.length})`}
+            </Button>
+          </div>
+        )}
       </section>
 
       {/* Shop the Room Interactive Scene */}
