@@ -70,11 +70,10 @@ export function AdminOrders() {
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer ${
-                active
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer ${active
                   ? "bg-[#1C1917] text-[#FAF8F5]"
                   : "border border-[#E7E2DA] bg-white text-[#78716C] hover:text-[#1C1917]"
-              }`}
+                }`}
             >
               {st === "ALL" ? t.categories.all : t.orderStatus[st]}
             </button>
@@ -107,11 +106,10 @@ export function AdminOrders() {
                   <p className="text-[11px] font-normal text-[#78716C] tabular-nums">
                     {order.paypalOrderId ? "PayPal" : "Pago"} · {order.currency ?? "USD"}
                     {order.cardLast4
-                      ? ` · ${(order.cardBrand ?? "Card").toUpperCase()} •••• ${order.cardLast4}${
-                          order.cardExpMonth && order.cardExpYear
-                            ? ` (${String(order.cardExpMonth).padStart(2, "0")}/${String(order.cardExpYear).slice(-2)})`
-                            : ""
-                        }`
+                      ? ` · ${(order.cardBrand ?? "Card").toUpperCase()}${order.cardLast4}${order.cardExpMonth && order.cardExpYear
+                        ? ` (${String(order.cardExpMonth).padStart(2, "0")}/${String(order.cardExpYear).slice(-2)})`
+                        : ""
+                      }`
                       : ""}
                   </p>
                 </td>
@@ -204,11 +202,10 @@ export function AdminOrders() {
                         key={st}
                         type="button"
                         onClick={() => updateOrderStatus(selectedOrder.id, st)}
-                        className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                          active
+                        className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${active
                             ? "bg-[#C67D53] text-[#FAF8F5]"
                             : "border border-[#E7E2DA] bg-[#FAF8F5] text-[#1C1917] hover:border-[#C67D53]"
-                        }`}
+                          }`}
                       >
                         {t.orderStatus[st]}
                       </button>
@@ -254,21 +251,20 @@ export function AdminOrders() {
                           : "Billing Details"}
                       </p>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                          selectedOrder.billingAddress &&
-                          !selectedOrder.billingAddress.sameAsShipping
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${selectedOrder.billingAddress &&
+                            !selectedOrder.billingAddress.sameAsShipping
                             ? "bg-[#C67D53]/15 text-[#A8643E]"
                             : "bg-[#F3EFE9] text-[#78716C]"
-                        }`}
+                          }`}
                       >
                         {selectedOrder.billingAddress &&
-                        !selectedOrder.billingAddress.sameAsShipping
+                          !selectedOrder.billingAddress.sameAsShipping
                           ? locale === "es"
                             ? "Distinta al envío"
                             : "Different from shipping"
                           : locale === "es"
-                          ? "Misma que envío"
-                          : "Same as shipping"}
+                            ? "Misma que envío"
+                            : "Same as shipping"}
                       </span>
                     </div>
 
@@ -315,7 +311,7 @@ export function AdminOrders() {
                     </span>
                     {selectedOrder.cardLast4 && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#1C1917] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#FAF8F5]">
-                        {(selectedOrder.cardBrand ?? "CARD").toUpperCase()} ••••{" "}
+                        {(selectedOrder.cardBrand ?? "CARD").toUpperCase()}{" "}
                         {selectedOrder.cardLast4}
                         {selectedOrder.cardExpMonth && selectedOrder.cardExpYear
                           ? ` · Exp ${String(selectedOrder.cardExpMonth).padStart(2, "0")}/${String(selectedOrder.cardExpYear).slice(-2)}`
@@ -404,10 +400,10 @@ export function AdminOrders() {
                     {selectedOrder.shipping === 0
                       ? t.cart.free
                       : formatPrice(
-                          selectedOrder.shipping,
-                          locale,
-                          selectedOrder.currency ?? "USD"
-                        )}
+                        selectedOrder.shipping,
+                        locale,
+                        selectedOrder.currency ?? "USD"
+                      )}
                   </span>
                 </div>
                 <div className="flex justify-between font-semibold text-base text-[#1C1917] pt-2 border-t border-[#E7E2DA]/60">

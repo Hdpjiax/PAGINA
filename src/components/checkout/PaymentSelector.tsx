@@ -172,7 +172,7 @@ export function PaymentSelector({
     return {
       valid: true,
       cardBrand: detectedBrand ?? "CARD",
-      cardLast4: numberDigits.slice(-4),
+      cardLast4: numberDigits,
       cardExpMonth: expMonth,
       cardExpYear: expYearFull,
     };
