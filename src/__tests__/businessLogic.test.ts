@@ -3,7 +3,7 @@ import { useCartStore, getCouponDiscountRate } from "@/store/useCartStore";
 import { useCatalogStore } from "@/store/useCatalogStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useOrdersStore } from "@/store/useOrdersStore";
-import { toPayPalAmount } from "@/lib/paypal";
+import { convertCurrencyAmount } from "@/lib/currency";
 import { formatPrice } from "@/lib/utils";
 
 describe("NOMA HOME Business Logic", () => {
@@ -121,9 +121,9 @@ describe("NOMA HOME Business Logic", () => {
     expect(blockedLogin.error).toBe("blocked");
   });
 
-  it("calculates USD and MXN PayPal amounts and formats binational prices", () => {
-    expect(toPayPalAmount(100, "USD")).toBe("100.00");
-    expect(toPayPalAmount(100, "MXN")).toBe("2000.00");
+  it("calculates USD and MXN amounts and formats binational prices", () => {
+    expect(convertCurrencyAmount(100, "USD")).toBe(100);
+    expect(convertCurrencyAmount(100, "MXN")).toBe(2000);
 
     expect(formatPrice(100, "en", "USD")).toBe("$100");
     expect(formatPrice(100, "es", "MXN")).toContain("2,000");

@@ -1,23 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  PayPalScriptProvider,
-  PayPalCardFieldsProvider,
-  PayPalNameField,
-  PayPalNumberField,
-  PayPalExpiryField,
-  PayPalCVVField,
-  PayPalButtons,
-  usePayPalCardFields,
-} from "@paypal/react-paypal-js";
-import type {
-  PayPalCardFieldsStateObject,
-  PayPalCardFieldsStyleOptions,
-} from "@paypal/paypal-js";
 import { motion } from "framer-motion";
 import {
-  AlertCircle,
   CheckCircle2,
   CreditCard,
   Lock,
@@ -25,218 +10,197 @@ import {
 } from "lucide-react";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "@/lib/utils";
-import type { PayPalCurrency } from "@/lib/paypal";
+import type { CheckoutCurrency } from "@/lib/currency";
 
-const PAYPAL_CLIENT_ID = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID ?? "";
-
-// Only use PayPal-supported CSS properties to prevent console style_warnings
-const PAYPAL_FIELD_STYLE: Record<string, PayPalCardFieldsStyleOptions> = {
-  input: {
-    color: "#1C1917",
-    "font-size": "14px",
-    "font-family": '"Plus Jakarta Sans", system-ui, sans-serif',
-    "font-weight": "500",
-    "letter-spacing": "0.02em",
-    padding: "13px 14px",
-    border: "none",
-    outline: "none",
-  },
-  ".valid": {
-    color: "#1C1917",
-  },
-  ".invalid": {
-    color: "#e11d48",
-  },
-};
-
-type FieldKey = "name" | "number" | "expiry" | "cvv";
-
-interface FieldStatus {
-  isFocused: boolean;
-  isEmpty: boolean;
-  isValid: boolean;
-  isPotentiallyValid: boolean;
+export interface CardValidationResult {
+  valid: boolean;
+  error?: string;
+  cardBrand?: string;
+  cardLast4?: string;
+  cardExpMonth?: number;
+  cardExpYear?: number;
 }
-
-const INITIAL_FIELD: FieldStatus = {
-  isFocused: false,
-  isEmpty: true,
-  isValid: false,
-  isPotentiallyValid: true,
-};
 
 export interface PaymentSelectorHandle {
-  submitCardFields: () => Promise<{ error?: string }>;
-}
-
-interface CardFieldsBridgeProps {
-  controlRef: React.MutableRefObject<PaymentSelectorHandle | null>;
-  locale: "es" | "en";
-  onValidationFail: (state: PayPalCardFieldsStateObject) => void;
-}
-
-function CardFieldsBridge({
-  controlRef,
-  locale,
-  onValidationFail,
-}: CardFieldsBridgeProps) {
-  const { cardFieldsForm } = usePayPalCardFields();
-
-  useEffect(() => {
-    controlRef.current = {
-      submitCardFields: async () => {
-        if (!cardFieldsForm) {
-          return {
-            error:
-              locale === "es"
-                ? "El formulario de tarjeta aún está cargando."
-                : "Card form is still loading.",
-          };
-        }
-        try {
-          const state = await cardFieldsForm.getState();
-          if (!state.isFormValid) {
-            onValidationFail(state);
-            return {
-              error:
-                locale === "es"
-                  ? "Revisa los datos de tu tarjeta marcados en rojo."
-                  : "Please review the highlighted card fields.",
-            };
-          }
-          await cardFieldsForm.submit();
-          return {};
-        } catch (err) {
-          return {
-            error:
-              err instanceof Error
-                ? err.message
-                : locale === "es"
-                  ? "No se pudo validar o procesar la tarjeta."
-                  : "Card validation or payment failed.",
-          };
-        }
-      },
-    };
-  }, [cardFieldsForm, controlRef, locale, onValidationFail]);
-
-  return null;
+  validateAndExtract: () => CardValidationResult;
 }
 
 interface PaymentSelectorProps {
-  currency: PayPalCurrency;
-  setCurrency: (c: PayPalCurrency) => void;
+  currency: CheckoutCurrency;
+  setCurrency: (c: CheckoutCurrency) => void;
   controlRef: React.MutableRefObject<PaymentSelectorHandle | null>;
-  createPayPalOrder: () => Promise<string>;
-  onPayPalApprove: (paypalOrderId: string) => Promise<void>;
-  onPayPalError: (message: string) => void;
+}
+
+function detectCardBrand(digits: string): string | null {
+  if (!digits) return null;
+  if (/^4/.test(digits)) return "VISA";
+  if (/^(5[1-5]|2[2-7])/.test(digits)) return "MASTERCARD";
+  if (/^3[47]/.test(digits)) return "AMEX";
+  if (/^(6011|65|64[4-9])/.test(digits)) return "DISCOVER";
+  return "CARD";
+}
+
+function luhnCheck(digits: string): boolean {
+  let sum = 0;
+  let shouldDouble = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let d = Number(digits[i]);
+    if (shouldDouble) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    sum += d;
+    shouldDouble = !shouldDouble;
+  }
+  return sum % 10 === 0;
+}
+
+function formatCardNumber(raw: string, brand: string | null): string {
+  const maxDigits = brand === "AMEX" ? 15 : 16;
+  const digits = raw.replace(/\D/g, "").slice(0, maxDigits);
+  if (brand === "AMEX") {
+    const p1 = digits.slice(0, 4);
+    const p2 = digits.slice(4, 10);
+    const p3 = digits.slice(10, 15);
+    return [p1, p2, p3].filter(Boolean).join(" ");
+  }
+  return digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+}
+
+function formatExpiry(raw: string): string {
+  const digits = raw.replace(/\D/g, "").slice(0, 4);
+  if (digits.length <= 2) return digits;
+  return `${digits.slice(0, 2)}/${digits.slice(2)}`;
 }
 
 export function PaymentSelector({
   currency,
   setCurrency,
   controlRef,
-  createPayPalOrder,
-  onPayPalApprove,
-  onPayPalError,
 }: PaymentSelectorProps) {
   const { locale } = useTranslation();
 
-  const [fieldsState, setFieldsState] = useState<Record<FieldKey, FieldStatus>>({
-    name: INITIAL_FIELD,
-    number: INITIAL_FIELD,
-    expiry: INITIAL_FIELD,
-    cvv: INITIAL_FIELD,
-  });
-  const [touched, setTouched] = useState<Record<FieldKey, boolean>>({
+  const [cardName, setCardName] = useState("");
+  const [cardNumber, setCardNumber] = useState("");
+  const [cardExpiry, setCardExpiry] = useState("");
+  const [cardCvv, setCardCvv] = useState("");
+
+  const [touched, setTouched] = useState({
     name: false,
     number: false,
     expiry: false,
     cvv: false,
   });
-  const [detectedBrand, setDetectedBrand] = useState<string | null>(null);
-  const [expectedCvvSize, setExpectedCvvSize] = useState<number>(3);
 
-  const syncFromPayPalState = useCallback(
-    (data: PayPalCardFieldsStateObject) => {
-      setFieldsState({
-        name: data.fields.cardNameField,
-        number: data.fields.cardNumberField,
-        expiry: data.fields.cardExpiryField,
-        cvv: data.fields.cardCvvField,
-      });
+  const numberDigits = cardNumber.replace(/\D/g, "");
+  const detectedBrand = detectCardBrand(numberDigits);
+  const expectedCvvLength = detectedBrand === "AMEX" ? 4 : 3;
+  const expectedNumberLength = detectedBrand === "AMEX" ? 15 : 16;
 
-      const card = data.cards?.[0];
-      if (card) {
-        setDetectedBrand(card.niceType);
-        setExpectedCvvSize(card.code?.size ?? 3);
-      } else if (data.fields.cardNumberField.isEmpty) {
-        setDetectedBrand(null);
-        setExpectedCvvSize(3);
-      }
-    },
-    []
-  );
+  // Field validators
+  const nameValid = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]{3,}$/.test(cardName.trim());
 
-  const handleValidationFail = useCallback(
-    (state: PayPalCardFieldsStateObject) => {
-      syncFromPayPalState(state);
-      setTouched({ name: true, number: true, expiry: true, cvv: true });
-    },
-    [syncFromPayPalState]
-  );
+  const numberValid =
+    numberDigits.length === expectedNumberLength && luhnCheck(numberDigits);
 
-  const getFieldError = (key: FieldKey): string | null => {
-    const st = fieldsState[key];
-    const isTouched = touched[key];
+  const expiryParts = cardExpiry.split("/");
+  const expMonth = Number(expiryParts[0]);
+  const expYearShort = Number(expiryParts[1]);
+  const expYearFull =
+    expiryParts[1]?.length === 2 ? 2000 + expYearShort : NaN;
 
-    if (!isTouched && st.isEmpty) return null;
-    if (!isTouched && st.isFocused && st.isPotentiallyValid) return null;
-    if (st.isValid && !st.isEmpty) return null;
-
-    if (isTouched && st.isEmpty) {
-      return locale === "es" ? "Campo obligatorio." : "Required field.";
+  const expiryValid = (() => {
+    if (
+      expiryParts.length !== 2 ||
+      expiryParts[0].length !== 2 ||
+      expiryParts[1].length !== 2
+    ) {
+      return false;
     }
-
-    if (!st.isPotentiallyValid || (isTouched && !st.isValid)) {
-      if (key === "name") {
-        return locale === "es"
-          ? "Ingresa el nombre tal como aparece en la tarjeta."
-          : "Enter the cardholder name as shown on card.";
-      }
-      if (key === "number") {
-        return locale === "es"
-          ? "Número de tarjeta incompleto o inválido."
-          : "Incomplete or invalid card number.";
-      }
-      if (key === "expiry") {
-        return locale === "es"
-          ? "Fecha inválida o expirada (MM/AA)."
-          : "Invalid or expired date (MM/YY).";
-      }
-      if (key === "cvv") {
-        return locale === "es"
-          ? `CVV inválido (${expectedCvvSize} dígitos).`
-          : `Invalid CVV (${expectedCvvSize} digits).`;
-      }
+    if (!Number.isInteger(expMonth) || expMonth < 1 || expMonth > 12) {
+      return false;
     }
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth() + 1;
+    if (expYearFull < currentYear) return false;
+    if (expYearFull === currentYear && expMonth < currentMonth) return false;
+    return true;
+  })();
 
+  const cvvValid =
+    new RegExp(`^\\d{${expectedCvvLength}}$`).test(cardCvv.trim());
+
+  const getError = (field: "name" | "number" | "expiry" | "cvv"): string | null => {
+    if (!touched[field]) return null;
+    if (field === "name" && !nameValid) {
+      return locale === "es"
+        ? "Ingresa el nombre del titular (mín. 3 letras)."
+        : "Enter cardholder name (min. 3 letters).";
+    }
+    if (field === "number" && !numberValid) {
+      return locale === "es"
+        ? `Número inválido (${expectedNumberLength} dígitos requeridos).`
+        : `Invalid card number (${expectedNumberLength} digits required).`;
+    }
+    if (field === "expiry" && !expiryValid) {
+      return locale === "es"
+        ? "Fecha inválida o vencida (MM/AA)."
+        : "Invalid or expired date (MM/YY).";
+    }
+    if (field === "cvv" && !cvvValid) {
+      return locale === "es"
+        ? `CVV inválido (${expectedCvvLength} dígitos).`
+        : `Invalid CVV (${expectedCvvLength} digits).`;
+    }
     return null;
   };
 
-  const containerClass = (key: FieldKey) => {
-    const st = fieldsState[key];
-    const err = getFieldError(key);
-    if (err) {
-      return "border-rose-400 bg-rose-50/30 ring-2 ring-rose-500/15";
+  const validateAndExtract = useCallback((): CardValidationResult => {
+    setTouched({ name: true, number: true, expiry: true, cvv: true });
+
+    if (!nameValid || !numberValid || !expiryValid || !cvvValid) {
+      return {
+        valid: false,
+        error:
+          locale === "es"
+            ? "Revisa los datos de tu tarjeta marcados en rojo."
+            : "Please review the highlighted card fields.",
+      };
     }
-    if (st.isFocused) {
-      return "border-[#B87A56] bg-white ring-2 ring-[#B87A56]/15";
+
+    return {
+      valid: true,
+      cardBrand: detectedBrand ?? "CARD",
+      cardLast4: numberDigits.slice(-4),
+      cardExpMonth: expMonth,
+      cardExpYear: expYearFull,
+    };
+  }, [
+    nameValid,
+    numberValid,
+    expiryValid,
+    cvvValid,
+    locale,
+    detectedBrand,
+    numberDigits,
+    expMonth,
+    expYearFull,
+  ]);
+
+  useEffect(() => {
+    controlRef.current = { validateAndExtract };
+  }, [controlRef, validateAndExtract]);
+
+  const inputClass = (valid: boolean, field: "name" | "number" | "expiry" | "cvv") => {
+    const hasErr = Boolean(getError(field));
+    if (hasErr) {
+      return "border-rose-400 bg-rose-50/30 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15";
     }
-    if (st.isValid && !st.isEmpty) {
-      return "border-emerald-600/50 bg-white";
+    if (valid) {
+      return "border-emerald-600/50 bg-white focus:border-[#B87A56] focus:ring-2 focus:ring-[#B87A56]/15";
     }
-    return "border-[#E7E2DA] bg-white";
+    return "border-[#E7E2DA] bg-white focus:border-[#B87A56] focus:ring-2 focus:ring-[#B87A56]/15";
   };
 
   return (
@@ -248,7 +212,7 @@ export function PaymentSelector({
         </h2>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3EFE9] px-3 py-1 text-[11px] font-semibold text-emerald-800">
           <ShieldCheck className="h-3.5 w-3.5" />
-          {locale === "es" ? "Pago Directo Seguro" : "Secure On-Page Checkout"}
+          {locale === "es" ? "Pasarela Directa NOMA" : "NOMA Direct Checkout"}
         </span>
       </div>
 
@@ -302,210 +266,176 @@ export function PaymentSelector({
           </div>
         </div>
 
-        {/* ── PayPal Card Fields (No redirect) ── */}
-        {!PAYPAL_CLIENT_ID ? (
-          <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-            <p className="leading-relaxed">
-              {locale === "es"
-                ? "Falta configurar NEXT_PUBLIC_PAYPAL_CLIENT_ID y PAYPAL_CLIENT_SECRET en .env.local y Vercel."
-                : "Set NEXT_PUBLIC_PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET in .env.local and Vercel."}
-            </p>
-          </div>
-        ) : (
-          <PayPalScriptProvider
-            key={currency}
-            options={{
-              clientId: PAYPAL_CLIENT_ID,
-              currency,
-              components: "card-fields,buttons",
-            }}
-          >
-            <PayPalCardFieldsProvider
-              createOrder={createPayPalOrder}
-              onApprove={async (data) => {
-                await onPayPalApprove(data.orderID);
-              }}
-              onError={(err) => {
-                const msg =
-                  err instanceof Error
-                    ? err.message
-                    : locale === "es"
-                      ? "No se pudo procesar la tarjeta. Verifica los datos."
-                      : "Could not process card. Please check your details.";
-                onPayPalError(msg);
-              }}
-              style={PAYPAL_FIELD_STYLE}
-              inputEvents={{
-                onChange: syncFromPayPalState,
-                onFocus: syncFromPayPalState,
-                onBlur: (data) => {
-                  syncFromPayPalState(data);
-                  if (data.emittedBy) {
-                    const key = data.emittedBy;
-                    setTouched((prev) => ({ ...prev, [key]: true }));
-                  }
-                },
-              }}
-            >
-              <CardFieldsBridge
-                controlRef={controlRef}
-                locale={locale}
-                onValidationFail={handleValidationFail}
-              />
-
-              <div className="space-y-3.5">
-                {/* Cardholder Name */}
-                <div>
-                  <div className="mb-1 flex items-center justify-between">
-                    <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#78716C]">
-                      {locale === "es"
-                        ? "Nombre en la tarjeta"
-                        : "Cardholder Name"}
-                    </label>
-                    {fieldsState.name.isValid && !fieldsState.name.isEmpty && (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                    )}
-                  </div>
-                  <div
-                    className={cn(
-                      "overflow-hidden rounded-xl border transition-all",
-                      containerClass("name")
-                    )}
-                  >
-                    <PayPalNameField
-                      placeholder={
-                        locale === "es" ? "Ej. Antonio García" : "e.g. Jane Doe"
-                      }
-                    />
-                  </div>
-                  {getFieldError("name") && (
-                    <p className="mt-1 text-[11px] text-rose-600">
-                      {getFieldError("name")}
-                    </p>
-                  )}
-                </div>
-
-                {/* Card Number */}
-                <div>
-                  <div className="mb-1 flex items-center justify-between">
-                    <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#78716C]">
-                      {locale === "es" ? "Número de tarjeta" : "Card Number"}
-                    </label>
-                    <div className="flex items-center gap-1.5">
-                      {detectedBrand ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#1C1917] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#FAF8F5]">
-                          <CreditCard className="h-3 w-3 text-[#C67D53]" />
-                          {detectedBrand}
-                        </span>
-                      ) : (
-                        <span className="text-[10px] text-[#78716C]">
-                          Visa · Mastercard · Amex
-                        </span>
-                      )}
-                      {fieldsState.number.isValid &&
-                        !fieldsState.number.isEmpty && (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                        )}
-                    </div>
-                  </div>
-                  <div
-                    className={cn(
-                      "overflow-hidden rounded-xl border transition-all",
-                      containerClass("number")
-                    )}
-                  >
-                    <PayPalNumberField placeholder="0000 0000 0000 0000" />
-                  </div>
-                  {getFieldError("number") && (
-                    <p className="mt-1 text-[11px] text-rose-600">
-                      {getFieldError("number")}
-                    </p>
-                  )}
-                </div>
-
-                {/* Expiry & CVV */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <div className="mb-1 flex items-center justify-between">
-                      <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#78716C]">
-                        {locale === "es"
-                          ? "Caducidad (MM/AA)"
-                          : "Expiry (MM/YY)"}
-                      </label>
-                      {fieldsState.expiry.isValid &&
-                        !fieldsState.expiry.isEmpty && (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                        )}
-                    </div>
-                    <div
-                      className={cn(
-                        "overflow-hidden rounded-xl border transition-all",
-                        containerClass("expiry")
-                      )}
-                    >
-                      <PayPalExpiryField placeholder="MM/AA" />
-                    </div>
-                    {getFieldError("expiry") && (
-                      <p className="mt-1 text-[11px] text-rose-600">
-                        {getFieldError("expiry")}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <div className="mb-1 flex items-center justify-between">
-                      <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#78716C]">
-                        CVV / CVC ({expectedCvvSize}{" "}
-                        {locale === "es" ? "díg." : "dig."})
-                      </label>
-                      {fieldsState.cvv.isValid && !fieldsState.cvv.isEmpty && (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                      )}
-                    </div>
-                    <div
-                      className={cn(
-                        "overflow-hidden rounded-xl border transition-all",
-                        containerClass("cvv")
-                      )}
-                    >
-                      <PayPalCVVField
-                        placeholder={expectedCvvSize === 4 ? "1234" : "123"}
-                      />
-                    </div>
-                    {getFieldError("cvv") && (
-                      <p className="mt-1 text-[11px] text-rose-600">
-                        {getFieldError("cvv")}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </PayPalCardFieldsProvider>
-
-            {/* Optional quick PayPal wallet button */}
-            <div className="pt-2">
-              <div className="relative flex items-center py-2">
-                <div className="flex-grow border-t border-[#E7E2DA]" />
-                <span className="mx-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#78716C]">
-                  {locale === "es" ? "o paga rápido con" : "or express checkout"}
-                </span>
-                <div className="flex-grow border-t border-[#E7E2DA]" />
-              </div>
-              <PayPalButtons
-                style={{ layout: "horizontal", height: 42, tagline: false }}
-              />
+        {/* ── Native Card Form (100% custom, zero iframes) ── */}
+        <div className="space-y-3.5">
+          {/* Cardholder Name */}
+          <div>
+            <div className="mb-1 flex items-center justify-between">
+              <label
+                htmlFor="card-holder-name"
+                className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#78716C]"
+              >
+                {locale === "es" ? "Nombre en la tarjeta" : "Cardholder Name"}
+              </label>
+              {nameValid && (
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              )}
             </div>
-          </PayPalScriptProvider>
-        )}
+            <input
+              id="card-holder-name"
+              type="text"
+              autoComplete="cc-name"
+              value={cardName}
+              onChange={(e) => setCardName(e.target.value)}
+              onBlur={() => setTouched((p) => ({ ...p, name: true }))}
+              placeholder={
+                locale === "es" ? "Ej. Antonio García" : "e.g. Jane Doe"
+              }
+              className={cn(
+                "w-full rounded-xl border px-3.5 py-3 text-sm font-medium text-[#1C1917] outline-none transition-all placeholder:text-[#78716C]/55",
+                inputClass(nameValid, "name")
+              )}
+            />
+            {getError("name") && (
+              <p className="mt-1 text-[11px] text-rose-600">
+                {getError("name")}
+              </p>
+            )}
+          </div>
+
+          {/* Card Number */}
+          <div>
+            <div className="mb-1 flex items-center justify-between">
+              <label
+                htmlFor="card-number-input"
+                className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#78716C]"
+              >
+                {locale === "es" ? "Número de tarjeta" : "Card Number"}
+              </label>
+              <div className="flex items-center gap-1.5">
+                {detectedBrand ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#1C1917] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#FAF8F5]">
+                    <CreditCard className="h-3 w-3 text-[#C67D53]" />
+                    {detectedBrand}
+                  </span>
+                ) : (
+                  <span className="text-[10px] text-[#78716C]">
+                    Visa · Mastercard · Amex
+                  </span>
+                )}
+                {numberValid && (
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                )}
+              </div>
+            </div>
+            <input
+              id="card-number-input"
+              type="text"
+              inputMode="numeric"
+              autoComplete="cc-number"
+              value={cardNumber}
+              onChange={(e) => {
+                const rawDigits = e.target.value.replace(/\D/g, "");
+                const brand = detectCardBrand(rawDigits);
+                setCardNumber(formatCardNumber(rawDigits, brand));
+              }}
+              onBlur={() => setTouched((p) => ({ ...p, number: true }))}
+              placeholder="0000 0000 0000 0000"
+              className={cn(
+                "w-full rounded-xl border px-3.5 py-3 font-mono text-sm font-medium tracking-wider text-[#1C1917] outline-none transition-all placeholder:text-[#78716C]/55",
+                inputClass(numberValid, "number")
+              )}
+            />
+            {getError("number") && (
+              <p className="mt-1 text-[11px] text-rose-600">
+                {getError("number")}
+              </p>
+            )}
+          </div>
+
+          {/* Expiry & CVV */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label
+                  htmlFor="card-expiry-input"
+                  className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#78716C]"
+                >
+                  {locale === "es" ? "Caducidad (MM/AA)" : "Expiry (MM/YY)"}
+                </label>
+                {expiryValid && (
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                )}
+              </div>
+              <input
+                id="card-expiry-input"
+                type="text"
+                inputMode="numeric"
+                autoComplete="cc-exp"
+                value={cardExpiry}
+                onChange={(e) => setCardExpiry(formatExpiry(e.target.value))}
+                onBlur={() => setTouched((p) => ({ ...p, expiry: true }))}
+                placeholder="MM/AA"
+                className={cn(
+                  "w-full rounded-xl border px-3.5 py-3 font-mono text-sm font-medium text-[#1C1917] outline-none transition-all placeholder:text-[#78716C]/55",
+                  inputClass(expiryValid, "expiry")
+                )}
+              />
+              {getError("expiry") && (
+                <p className="mt-1 text-[11px] text-rose-600">
+                  {getError("expiry")}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label
+                  htmlFor="card-cvv-input"
+                  className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#78716C]"
+                >
+                  CVV / CVC ({expectedCvvLength}{" "}
+                  {locale === "es" ? "díg." : "dig."})
+                </label>
+                {cvvValid && (
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                )}
+              </div>
+              <input
+                id="card-cvv-input"
+                type="password"
+                inputMode="numeric"
+                autoComplete="cc-csc"
+                maxLength={expectedCvvLength}
+                value={cardCvv}
+                onChange={(e) =>
+                  setCardCvv(
+                    e.target.value.replace(/\D/g, "").slice(0, expectedCvvLength)
+                  )
+                }
+                onBlur={() => setTouched((p) => ({ ...p, cvv: true }))}
+                placeholder={expectedCvvLength === 4 ? "1234" : "123"}
+                className={cn(
+                  "w-full rounded-xl border px-3.5 py-3 font-mono text-sm font-medium text-[#1C1917] outline-none transition-all placeholder:text-[#78716C]/55",
+                  inputClass(cvvValid, "cvv")
+                )}
+              />
+              {getError("cvv") && (
+                <p className="mt-1 text-[11px] text-rose-600">
+                  {getError("cvv")}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
 
         {/* Footer badge */}
         <div className="flex items-start gap-2 text-[11px] text-[#78716C]">
           <Lock className="h-3.5 w-3.5 shrink-0 text-emerald-700 mt-0.5" />
           <p>
             {locale === "es"
-              ? "Pago directo en nomahome.us · Sin redirecciones · Validación PCI DSS"
-              : "On-page checkout at nomahome.us · No redirects · PCI DSS validated"}
+              ? "Formulario directo de NOMA HOME · Sin redirecciones · Solo se almacenan marca, últimos 4 dígitos y caducidad."
+              : "NOMA HOME native checkout · No redirects · Only brand, last 4 digits and expiry are stored."}
           </p>
         </div>
       </motion.div>
